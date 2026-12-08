@@ -775,6 +775,11 @@ let sync=loadSync();
 let syncState=sync.url?'idle':'off', syncMsg='', syncing=false, syncAgain=false, syncTimer=null;
 function loadSync(){
   try{let raw=localStorage.getItem(SKEY);
+    /* 연결 링크(#connect=…): 주소·비밀번호를 한 번 저장하고 주소창에서 지웁니다. (# 뒷부분은 서버로 전송되지 않습니다) */
+    const lk=/^#connect=([\w-]+)$/.exec(location.hash||'');
+    if(lk){try{const c=JSON.parse(decodeURIComponent(escape(atob(lk[1].replace(/-/g,'+').replace(/_/g,'/')))));
+      if(!HOSTED&&URL_OK.test(c.u||'')&&String(c.t||'').length>=8){raw=JSON.stringify({url:c.u,token:c.t});localStorage.setItem(SKEY,raw)}}catch(e){}
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
     const cfg=window.SANGGWON_SYNC; // config.local.js(선택): 처음 한 번만 주소·비밀번호를 자동 채웁니다
     if(raw===null&&cfg&&URL_OK.test(cfg.url||'')&&String(cfg.token||'').length>=8)raw=JSON.stringify({url:cfg.url,token:cfg.token});
     const o=JSON.parse(raw||'{}');
