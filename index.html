@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<!-- PWA:BEGIN (구글 Apps Script 배포본에서는 빠집니다. 따로 올린 주소에서 홈 화면 설치용) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="상가노트">
+<!-- PWA:END -->
+<title>상가노트</title>
+<style>
+:root{
+  --bg:#f5f3ee; --surface:#fff; --ink:#1c2430; --muted:#667085; --line:#e4e0d6;
+  --accent:#0f6b5c; --accent-ink:#fff; --accent-soft:#dff0ec;
+  --danger:#b42318;
+  --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --shadow:0 1px 2px rgba(28,36,48,.06),0 6px 18px rgba(28,36,48,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7fc4b7;outline-offset:2px}
+
+/* ── 레이아웃: 모바일 1열 / PC 목록+상세 2열 ── */
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+.list-col{display:flex;flex-direction:column;min-width:0;padding-bottom:96px}
+.detail-col{display:none}
+@media(min-width:900px){
+  .app{grid-template-columns:440px minmax(0,1fr)}
+  .list-col{height:100dvh;overflow-y:auto;border-right:1px solid var(--line);padding-bottom:24px}
+  .detail-col{display:block;height:100dvh;overflow-y:auto}
+  .fab,.back{display:none!important}
+}
+@media(max-width:899px){.desk-add{display:none}}
+@media(max-width:899px){
+  .detail-col{display:block;position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;
+    transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+  .detail-col.open{transform:none;visibility:visible;transition:transform .22s ease}
+}
+@media(prefers-reduced-motion:reduce){.detail-col{transition:none!important}}
+
+/* ── 상단 ── */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{margin:0;font-size:22px;letter-spacing:-.02em}
+.brand .ver{font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.brand .sp{flex:1}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;background:var(--surface);border:1px solid var(--line)}
+.btn:hover{background:#faf8f3}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{background:#0b5a4d}
+.btn.danger{color:var(--danger)}
+.btn.icon{width:44px;padding:0;font-size:20px;line-height:1}
+.search{margin-top:10px;display:flex;gap:8px}
+.search input,.search select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px}
+.search input{flex:1;min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;min-height:36px;padding:0 12px;font-size:14px;color:var(--muted)}
+.chip b{color:var(--ink);margin-left:4px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on b{color:#fff}
+
+.syncchip{border:1px solid var(--line);background:var(--surface);border-radius:99px;min-height:32px;padding:0 12px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.syncchip.ok{color:var(--accent);border-color:#b7d9d1;background:var(--accent-soft)}
+.syncchip.bad{color:var(--danger);border-color:#f0c4c0}
+@media(max-width:480px){.brand .ver{display:none}}
+
+/* ── 목록 카드 ── */
+.list{padding:8px 16px;display:flex;flex-direction:column;gap:10px}
+.card{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);cursor:pointer}
+.card:hover{border-color:#c9c3b3}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft),var(--shadow)}
+.grade{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:16px}
+.g-A{background:#dcf3e6;color:#17713f}
+.g-B{background:#fdecd0;color:#9a5b00}
+.g-C{background:#e9ecf0;color:#566170}
+.g-N{background:transparent;color:#9aa3af;border:1.5px dashed #c9cfd8;font-weight:600}
+.card .body{flex:1;min-width:0}
+.card .t{display:flex;align-items:center;gap:8px}
+.card .t b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addr{color:var(--muted);font-size:13px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.nums i{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+.nums b{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.meta{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.stage{flex:none;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px}
+.s-0{background:#eceef2;color:#4b5565}
+.s-1{background:#e0eafb;color:#244d9b}
+.s-2{background:#fdecd0;color:#8c5200}
+.s-3{background:#dff0ec;color:#0f6b5c}
+.s-4{background:#0f6b5c;color:#fff}
+.s-5{background:#f1e8e6;color:#8a5a52}
+
+.empty{margin:36px 16px;padding:28px 20px;text-align:center;background:var(--surface);border:1px dashed #cfc9b8;border-radius:16px}
+.empty h2{margin:0 0 6px;font-size:18px}
+.empty p{margin:0 0 16px;color:var(--muted)}
+.empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;height:56px;padding:0 22px;border-radius:99px;font-size:16px;box-shadow:0 8px 24px rgba(15,107,92,.35)}
+
+/* ── 상세 ── */
+.dwrap{max-width:720px;margin:0 auto;padding:12px 16px 40px}
+.dbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dbar .sp{flex:1}
+.dhead{display:flex;gap:12px;align-items:flex-start;margin:8px 0 14px}
+.dhead .grade{width:44px;height:44px;font-size:20px;border-radius:12px}
+.dhead h2{margin:0;font-size:22px;letter-spacing:-.02em;line-height:1.25}
+.dhead .addr{white-space:normal;font-size:14px;margin-top:3px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.sec h3{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:#faf8f3;border-radius:12px;padding:10px 12px}
+.tile i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.tile b{display:block;font-size:19px;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.tile.key{background:var(--accent-soft)}
+.tile.key b{color:var(--accent)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:42px;padding:0 14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg.grades button{min-width:48px}
+.seg.grades button.on.g-A{background:#17713f;border-color:#17713f}
+.seg.grades button.on.g-B{background:#b26a00;border-color:#b26a00}
+.seg.grades button.on.g-C{background:#566170;border-color:#566170}
+.rows{display:grid;gap:10px}
+.rw{display:flex;gap:12px;align-items:baseline}
+.rw i{flex:none;width:56px;font-style:normal;color:var(--muted);font-size:13px}
+.rw span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rw a{color:var(--accent);font-weight:600;text-decoration:none}
+.rw a:hover{text-decoration:underline}
+.memo{white-space:pre-wrap;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.placeholder{height:100%;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
+.placeholder b{display:block;font-size:17px;color:var(--ink);margin-bottom:4px}
+@media(max-width:480px){.tiles{grid-template-columns:1fr 1fr}.tile b{white-space:nowrap}}
+
+/* ── 등록/수정 시트 ── */
+dialog{border:0;padding:0;border-radius:18px;width:min(560px,calc(100% - 24px));max-height:92dvh;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,28,40,.45)}
+@media(max-width:600px){dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:94dvh}}
+dialog form{display:flex;flex-direction:column;max-height:inherit}
+.fhead{padding:16px 18px 8px;display:flex;align-items:center}
+.fhead h2{margin:0;font-size:18px;flex:1}
+.fbody{padding:4px 18px 8px;overflow-y:auto;display:grid;gap:14px}
+.ffoot{display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.ffoot .btn{flex:1}
+.ffoot .btn.primary{flex:2}
+.fld label,.fld .lb{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.fld .req{color:var(--danger)}
+.fld input[type=text],.fld input[type=number],.fld input[type=tel],.fld input[type=password],.fld select,.fld textarea{width:100%;min-height:46px;border:1px solid #d5d0c2;border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
+.fld textarea{min-height:92px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.fld input.bad{border-color:var(--danger)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hint{display:block;min-height:16px;margin-top:3px;font-size:12px;color:var(--accent);font-weight:600}
+.unit{font-weight:400;color:var(--muted)}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+.menu{width:min(360px,calc(100% - 24px))}
+#syncDlg{width:min(440px,calc(100% - 24px))}
+.ffoot .btn{white-space:nowrap;padding:0 10px}
+.menu .fbody{padding-bottom:16px}
+.menu .btn{width:100%;text-align:left}
+.menu small{color:var(--muted);display:block;font-weight:400}
+/* ── 오늘 할 일 ── */
+.todo{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:8px 16px 0;padding:10px 14px;border:1px solid #b7d9d1;background:var(--accent-soft);border-radius:14px;text-align:left}
+.todo.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.todo b{font-size:15px}
+.todo span{flex:1;font-size:13px;color:var(--muted)}
+.todo.on span{color:#dff0ec}
+.todo i{font-style:normal;font-weight:700;font-size:13px}
+.todo .late{color:var(--danger)}
+.todo.on .late{color:#ffd9d4}
+/* ── 상담 이력 ── */
+.sechead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sechead h3{margin:0;flex:1}
+.sechead .btn{min-height:36px;padding:0 12px;font-size:14px}
+.logs{display:grid;gap:8px}
+.log{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#faf8f3;border-radius:12px;padding:10px 12px}
+.log:hover{border-color:#c9c3b3}
+.log .lt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.log .lt b{color:var(--ink)}
+.kind{font-size:12px;font-weight:600;border-radius:99px;padding:0 8px;background:#e0eafb;color:#244d9b}
+.k-통화{background:#fdecd0;color:#8c5200}.k-미팅{background:#dff0ec;color:#0f6b5c}.k-기타{background:#eceef2;color:#4b5565}
+.log .lx{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .ln{margin-top:6px;font-size:13px;font-weight:600;color:var(--accent)}
+.due-late{color:var(--danger)!important}.due-today{color:#b26a00!important}
+.next{margin-top:6px;font-size:12.5px;font-weight:600;color:var(--accent)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.quick .btn{min-height:34px;padding:0 10px;font-size:13px;font-weight:600}
+.fld input[type=date]{width:100%;min-height:46px;border:1px solid #d5d0c2;border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
+#logDlg .seg button{flex:1;white-space:nowrap}
+/* ── 단계 진행 막대 · 자동 기록 · 월별 실적 ── */
+.steps{display:flex;gap:4px;margin:0 0 10px}
+.steps i{flex:1;height:6px;border-radius:99px;background:#e4e0d6}
+.steps i.done{background:#8cc5b9}.steps i.cur{background:var(--accent)}
+.steps.hold i{background:#e4e0d6}.steps.hold i.cur{background:#8a5a52}
+.stepnote{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+.log.sys{background:transparent;border-style:dashed;padding:6px 12px}
+.log.sys .lx{margin-top:0;font-size:13px;color:var(--muted)}
+.mstat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mstat .tile b{font-size:24px}
+.mstat .tile small b{display:inline;font-size:11px}
+.up{color:#17713f}.down{color:var(--danger)}
+.mtable{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mtable th,.mtable td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.mtable th:first-child,.mtable td:first-child{text-align:left}
+.mtable th{font-size:12px;color:var(--muted);font-weight:600}
+.mtable tr.cur td{font-weight:700;background:var(--accent-soft)}
+.bar{display:inline-block;height:8px;border-radius:99px;background:var(--accent);vertical-align:middle;margin-right:6px;min-width:2px}
+#statsDlg{width:min(460px,calc(100% - 24px))}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="list-col">
+    <header class="top">
+      <div class="brand">
+        <h1>상가노트</h1><span class="ver">v0.5</span><span class="sp"></span>
+        <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
+        <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
+        <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="상가명 · 주소 검색" autocomplete="off" aria-label="상가 검색">
+        <select id="sort" aria-label="정렬">
+          <option value="recent">최근순</option>
+          <option value="grade">등급순</option>
+          <option value="rent">월세 낮은순</option>
+          <option value="next">다음 상담일순</option>
+        </select>
+      </div>
+    </header>
+    <div id="todo"></div>
+    <nav class="chips" id="chips" aria-label="진행 단계 필터"></nav>
+    <section class="list" id="list" aria-live="polite"></section>
+  </main>
+  <aside class="detail-col" id="detail" aria-label="상가 상세"></aside>
+</div>
+<button class="btn primary fab" data-act="new">＋ 상가 등록</button>
+
+<dialog id="formDlg" aria-labelledby="formTitle">
+  <form id="form" novalidate>
+    <div class="fhead"><h2 id="formTitle">상가 등록</h2></div>
+    <div class="fbody">
+      <div class="fld"><label for="f-name">상가명 <span class="req">*</span></label>
+        <input id="f-name" type="text" maxlength="60" placeholder="예) 역삼역 코너 1층" autocomplete="off"></div>
+      <div class="fld"><label for="f-addr">주소 <span class="req">*</span></label>
+        <input id="f-addr" type="text" maxlength="120" placeholder="도로명 또는 지번 주소" autocomplete="off"></div>
+      <div class="g2">
+        <div class="fld"><label for="f-floor">층</label><input id="f-floor" type="text" maxlength="12" placeholder="1층 / 지하1층"></div>
+        <div class="fld"><label for="f-pyeong">전용면적 <span class="unit">(평)</span></label><input id="f-pyeong" type="number" inputmode="decimal" min="0" step="0.1" placeholder="15"></div>
+      </div>
+      <div class="fld"><span class="lb">조건 <span class="unit">(만원 단위로 입력)</span></span>
+        <div class="g3">
+          <div><input id="f-deposit" type="number" inputmode="numeric" min="0" step="100" placeholder="보증금" aria-label="보증금(만원)"><span class="hint" id="h-deposit"></span></div>
+          <div><input id="f-rent" type="number" inputmode="numeric" min="0" step="10" placeholder="월세" aria-label="월세(만원)"><span class="hint" id="h-rent"></span></div>
+          <div><input id="f-premium" type="number" inputmode="numeric" min="0" step="100" placeholder="권리금" aria-label="권리금(만원)"><span class="hint" id="h-premium"></span></div>
+        </div>
+        <span class="unit" style="font-size:12px">권리금이 없으면 0, 모르면 비워 두세요.</span>
+      </div>
+      <div class="g2">
+        <div class="fld"><label for="f-grade">후보 등급</label>
+          <select id="f-grade"><option value="-">미정</option><option value="A">A · 유력</option><option value="B">B · 검토</option><option value="C">C · 참고</option></select></div>
+        <div class="fld"><label for="f-stage">진행 단계</label><select id="f-stage"></select></div>
+      </div>
+      <div class="g2">
+        <div class="fld"><label for="f-contact">임대인 · 중개사</label><input id="f-contact" type="text" maxlength="40" placeholder="이름 / 중개사무소"></div>
+        <div class="fld"><label for="f-phone">연락처</label><input id="f-phone" type="tel" maxlength="20" placeholder="010-0000-0000"></div>
+      </div>
+      <div class="unit" style="font-size:12px;margin:-4px 0 10px">임대인·중개사 연락처는 업무에 필요한 만큼만 적어 주세요. 주민등록번호·계좌번호·카드번호는 입력하지 마세요.</div>
+      <div class="fld"><label for="f-memo">메모</label><textarea id="f-memo" maxlength="2000" placeholder="입지 느낌, 유동인구, 특이사항 등"></textarea></div>
+      <div class="err" id="f-err" role="alert"></div>
+    </div>
+    <div class="ffoot">
+      <button type="button" class="btn" data-act="cancel">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="logDlg" aria-labelledby="logTitle">
+  <form id="logForm" novalidate>
+    <div class="fhead"><h2 id="logTitle">상담 기록</h2></div>
+    <div class="fbody">
+      <div class="fld"><label for="l-date">상담일</label><input id="l-date" type="date"></div>
+      <div class="fld"><span class="lb">방법</span><div class="seg" id="l-kind"></div></div>
+      <div class="fld"><label for="l-text">내용 <span class="req">*</span></label>
+        <textarea id="l-text" maxlength="1000" placeholder="무슨 이야기를 했나요? 조건, 분위기, 약속한 것"></textarea></div>
+      <div class="fld"><label for="l-next">다음 상담일 <span class="unit">(없으면 비워 두세요)</span></label>
+        <input id="l-next" type="date">
+        <div class="quick">
+          <button type="button" class="btn" data-act="nextAdd" data-v="1">내일</button>
+          <button type="button" class="btn" data-act="nextAdd" data-v="7">1주 후</button>
+          <button type="button" class="btn" data-act="nextAdd" data-v="14">2주 후</button>
+          <button type="button" class="btn" data-act="nextAdd" data-v="30">한 달 후</button>
+          <button type="button" class="btn" data-act="nextAdd" data-v="0">지우기</button>
+        </div></div>
+      <div class="err" id="l-err" role="alert"></div>
+    </div>
+    <div class="ffoot">
+      <button type="button" class="btn danger" id="l-del" data-act="delLog">삭제</button>
+      <button type="button" class="btn" data-act="cancelLog">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="menuDlg" class="menu" aria-label="더보기">
+  <div class="fhead"><h2>더보기</h2></div>
+  <div class="fbody">
+    <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
+    <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
+    <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
+    <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
+    <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
+    <button class="btn" data-act="privOpen">개인정보·이용 안내<small>어디에 저장되는지, 입력하면 안 되는 정보를 확인하세요.</small></button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </div>
+  <div class="ffoot"><button class="btn" data-act="closeMenu">닫기</button></div>
+</dialog>
+<dialog id="statsDlg" class="menu" aria-label="월별 실적">
+  <div class="fhead"><h2>월별 실적</h2></div>
+  <div class="fbody" id="statsBody"></div>
+  <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
+</dialog>
+<dialog id="privDlg" class="menu" aria-label="개인정보·이용 안내">
+  <div class="fhead"><h2>개인정보·이용 안내</h2></div>
+  <div class="fbody" style="font-size:14px;line-height:1.6">
+    <p style="margin:0 0 10px"><b>저장 위치</b><br>입력한 내용은 이 기기의 브라우저에 저장됩니다. 구글 시트 연결을 켜면 연결한 구글 시트(구글 서버, 해외 포함)에도 저장됩니다.</p>
+    <p style="margin:0 0 10px"><b>입력해도 되는 정보</b><br>상가 정보와 업무에 필요한 임대인·중개사의 이름·연락처, 상담 메모.</p>
+    <p style="margin:0 0 10px"><b>입력하지 마세요</b><br>주민등록번호, 계좌번호, 카드번호, 건강·종교 등 민감한 정보.</p>
+    <p style="margin:0 0 10px"><b>고객 정보를 넣을 때</b><br>상담 고객의 이름·연락처 등을 넣는다면 그 고객에게 수집·이용 동의를 먼저 받아야 합니다. 동의 받은 정보만 입력하세요.</p>
+    <p style="margin:0 0 10px"><b>삭제</b><br>상가를 삭제하면 이 기기에서 지워지고, 시트를 연결해 두었다면 다음 동기화 때 시트에서도 지워집니다. 시트의 버전 기록과 내려받은 백업 파일은 직접 정리하세요.</p>
+    <p class="unit" style="font-size:12px;margin:0">현재는 시험 운영 중입니다. 정식 개인정보 처리방침과 이용약관은 유료 판매 전에 공개됩니다.</p>
+  </div>
+  <div class="ffoot"><button class="btn" data-act="privClose">닫기</button></div>
+</dialog>
+<dialog id="syncDlg" class="menu" aria-label="구글 시트 연결 설정">
+  <div class="fhead"><h2>구글 시트 연결</h2></div>
+  <div class="fbody">
+    <div class="fld"><label for="s-url">웹 앱 URL</label>
+      <input id="s-url" type="text" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="fld"><label for="s-token">비밀번호(토큰)</label>
+      <input id="s-token" type="password" autocomplete="off" placeholder="Apps Script의 TOKEN 값"></div>
+    <div class="unit" style="font-size:12px">URL과 비밀번호는 이 기기의 브라우저에만 저장됩니다. 비밀번호가 시트 쪽과 다르면 동기화되지 않아요.</div>
+    <div class="err" id="s-err" role="alert"></div>
+  </div>
+  <div class="ffoot">
+    <button class="btn danger" data-act="syncOff">연결 해제</button>
+    <button class="btn" data-act="syncClose">닫기</button>
+    <button class="btn primary" data-act="syncSave">저장·동기화</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+'use strict';
+/* 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. 외부로 전송하지 않습니다. */
+const KEY='sanggwon-note.v1';
+const STAGES=['후보발굴','현장확인','조건협의','계약진행','계약완료','보류'];
+const GRADES=['A','B','C','-'];
+const KINDS=['방문','통화','미팅','기타'];
+const $=s=>document.querySelector(s);
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+function fmtD(s){ /* 2026-12-08 → 12/08(화) */
+  if(!DATE_RE.test(s||'')) return '';
+  const d=new Date(s+'T00:00:00');
+  return (d.getMonth()+1)+'/'+d.getDate()+'('+'일월화수목금토'[d.getDay()]+')';
+}
+function dueInfo(s){ /* 다음 상담일까지 남은 날 → 문구·색 */
+  const n=Math.round((new Date(s+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
+  return n<0?{t:Math.abs(n)+'일 지남',c:'due-late'}:n===0?{t:'오늘',c:'due-today'}:n===1?{t:'내일',c:''}:{t:n+'일 후',c:''};
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const mobile=()=>matchMedia('(max-width:899px)').matches;
+
+/* ── 금액 표시: 만원 → "1억 2,000만" ── */
+function won(m){
+  if(!isNum(m)) return '-';
+  if(m===0) return '0';
+  const eok=Math.floor(m/10000), man=Math.round(m%10000);
+  return (eok?eok+'억':'')+(man?(eok?' ':'')+man.toLocaleString('ko-KR')+'만':'');
+}
+const premiumTxt=m=>!isNum(m)?'-':m===0?'무권리':won(m);
+const rentTxt=m=>isNum(m)?(m===0?'0':won(m)):'-';
+function jeonse(s){return isNum(s.deposit)&&isNum(s.rent)?s.deposit+s.rent*100:null} /* 환산보증금 = 보증금 + 월세×100 */
+function perPyeong(s){return isNum(s.rent)&&isNum(s.pyeong)&&s.pyeong>0?Math.round(s.rent/s.pyeong*10)/10:null}
+function ago(t){
+  const d=Math.floor((Date.now()-t)/864e5);
+  return d<=0?'오늘':d===1?'어제':d<30?d+'일 전':new Date(t).toLocaleDateString('ko-KR');
+}
+
+/* ── 저장소 ── */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const numOrNull=v=>{if(v===''||v==null)return null;const n=Number(v);return isFinite(n)&&n>=0?n:null};
+function cleanLog(l){
+  if(!l||typeof l!=='object') return null;
+  const text=str(l.text,1000); if(!text) return null;
+  return {id:str(l.id,40)||uid(), date:DATE_RE.test(l.date||'')?l.date:today(),
+    kind:KINDS.includes(l.kind)?l.kind:'기타', text, next:DATE_RE.test(l.next||'')?l.next:''};
+}
+const sortLogs=a=>a.sort((x,y)=>y.date.localeCompare(x.date)||(x.id<y.id?1:-1));
+/* 단계가 바뀔 때 자동으로 남기는 기록 ("단계 변경: 조건협의 → 계약진행") — 월별 실적 계산에 씁니다 */
+const SYS='단계 변경: ';
+const isSys=l=>l.text.startsWith(SYS);
+const stageLog=(from,to)=>cleanLog({id:uid(),date:today(),kind:'기타',text:SYS+from+' → '+to});
+function changeStage(s,to){
+  if(s.stage===to) return;
+  s.logs.push(stageLog(s.stage,to));sortLogs(s.logs);
+  s.stage=to;
+}
+/* 다음 상담일 = 가장 최근 상담에 적힌 다음 상담일 (계약완료·보류 상가는 표시하지 않음) */
+function nextDate(s){
+  if(s.stage==='계약완료'||s.stage==='보류') return '';
+  const l=s.logs.find(x=>x.next); return l?l.next:'';
+}
+function clean(o){
+  if(!o||typeof o!=='object') return null;
+  const name=str(o.name,60), addr=str(o.addr,120);
+  if(!name||!addr) return null;
+  const now=Date.now();
+  return {
+    id:str(o.id,40)||uid(), name, addr, floor:str(o.floor,12), pyeong:numOrNull(o.pyeong),
+    deposit:numOrNull(o.deposit), rent:numOrNull(o.rent), premium:numOrNull(o.premium),
+    contact:str(o.contact,40), phone:str(o.phone,20), memo:str(o.memo,2000),
+    grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
+    logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
+    created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
+    _dirty:o._dirty===true, _synced:o._synced===true
+  };
+}
+let shops=[];
+let storageOk=true;
+function load(){
+  try{const r=JSON.parse(localStorage.getItem(KEY)||'[]');shops=(Array.isArray(r)?r:[]).map(clean).filter(Boolean)}
+  catch(e){shops=[];storageOk=false}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(shops));storageOk=true}
+  catch(e){storageOk=false;toast('이 브라우저에는 저장이 안 돼요. 더보기에서 백업을 내려받아 보관하세요.')}
+}
+
+/* ── 화면 상태 ── */
+const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false};
+/* 챙길 상가 = 다음 상담일이 지났거나 7일 이내 */
+const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const n=nextDate(s);return n&&n<=lim})};
+const gradeRank={A:0,B:1,C:2,'-':3};
+const gClass=g=>g==='-'?'g-N':'g-'+g;
+const sIdx=s=>STAGES.indexOf(s);
+
+function matches(s,q){
+  if(!q) return true;
+  const hay=(s.name+' '+s.addr+' '+s.floor+' '+s.contact+' '+s.memo+' '+s.logs.map(l=>l.text).join(' ')).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+}
+function visible(){
+  const lim=addDays(today(),7);
+  let a=shops.filter(s=>matches(s,ui.q)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)));
+  const byRecent=(x,y)=>y.updated-x.updated;
+  if(ui.todo){a.sort((x,y)=>nextDate(x).localeCompare(nextDate(y))||byRecent(x,y));return a}
+  if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
+  else if(ui.sort==='rent') a.sort((x,y)=>(isNum(x.rent)?x.rent:1e12)-(isNum(y.rent)?y.rent:1e12)||byRecent(x,y));
+  else if(ui.sort==='next') a.sort((x,y)=>(nextDate(x)||'9999').localeCompare(nextDate(y)||'9999')||byRecent(x,y));
+  else a.sort(byRecent);
+  return a;
+}
+
+function renderTodo(){
+  const t=todoShops(), el=$('#todo');
+  if(!t.length){ui.todo=false;el.innerHTML='';return}
+  const td=today(), late=t.filter(s=>nextDate(s)<td).length, now=t.filter(s=>nextDate(s)===td).length, soon=t.length-late-now;
+  const parts=[late?`<i class="late">지남 ${late}</i>`:'',now?`<i>오늘 ${now}</i>`:'',soon?`<i>7일 이내 ${soon}</i>`:''].filter(Boolean).join(' · ');
+  el.innerHTML=`<button class="todo${ui.todo?' on':''}" data-act="todo"><b>상담 챙기기 ${t.length}건</b><span>${parts}</span><span style="flex:none">${ui.todo?'전체 보기':'모아 보기'}</span></button>`;
+}
+function renderChips(){
+  const base=shops.filter(s=>matches(s,ui.q));
+  const mk=(label,n)=>`<button class="chip${ui.stage===label?' on':''}" data-act="stage" data-v="${esc(label)}">${esc(label)}<b>${n}</b></button>`;
+  $('#chips').innerHTML=mk('전체',base.length)+STAGES.map(s=>mk(s,base.filter(x=>x.stage===s).length)).join('');
+}
+
+function renderList(){
+  const el=$('#list');
+  if(!shops.length){
+    el.innerHTML=`<div class="empty"><h2>아직 등록한 상가가 없어요</h2>
+      <p>현장에서 본 상가를 30초 안에 남겨 보세요.<br>조건이 한눈에 비교돼요.</p>
+      <div class="row"><button class="btn primary" data-act="new">첫 상가 등록</button><button class="btn" data-act="sample">샘플로 둘러보기</button></div></div>`;
+    return;
+  }
+  const a=visible();
+  if(!a.length){
+    el.innerHTML=`<div class="empty"><h2>찾는 상가가 없어요</h2><p>검색어나 단계 필터를 바꿔 보세요.</p>
+      <div class="row"><button class="btn" data-act="reset">필터 지우기</button></div></div>`;
+    return;
+  }
+  el.innerHTML=a.map(s=>{
+    const pp=perPyeong(s);
+    const meta=[s.floor,isNum(s.pyeong)?s.pyeong+'평':'',pp!==null?'평당 월세 '+pp+'만':'',ago(s.updated)].filter(Boolean).join(' · ');
+    return `<div class="card${ui.sel===s.id?' sel':''}" role="button" tabindex="0" data-act="open" data-id="${esc(s.id)}">
+      <div class="grade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</div>
+      <div class="body">
+        <div class="t"><b>${esc(s.name)}</b><span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></div>
+        <div class="addr">${esc(s.addr)}</div>
+        <div class="nums">
+          <div><i>보증금</i><b>${won(s.deposit)}</b></div>
+          <div><i>월세</i><b>${rentTxt(s.rent)}</b></div>
+          <div><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
+        </div>
+        <div class="meta">${esc(meta)}</div>
+        ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
+      </div></div>`;
+  }).join('');
+}
+
+/* 단계 진행 막대: 후보발굴→현장확인→조건협의→계약진행→계약완료 (보류는 따로 표시) */
+function stepper(s){
+  const main=STAGES.slice(0,5), i=main.indexOf(s.stage), hold=s.stage==='보류';
+  const bars=main.map((x,k)=>`<i class="${hold?'':k<i?'done':k===i?'cur':''}" title="${x}"></i>`).join('');
+  const note=hold?'지금은 보류 중이에요.':s.stage==='계약완료'?'계약까지 마쳤어요.':'다음 단계: '+main[i+1];
+  return `<div class="steps${hold?' hold':''}" aria-hidden="true">${bars}</div><div class="stepnote">${note}</div>`;
+}
+function renderDetail(){
+  const el=$('#detail'), s=shops.find(x=>x.id===ui.sel);
+  el.classList.toggle('open',!!s);
+  if(!s){
+    el.innerHTML=`<div class="placeholder"><div><b>상가를 선택하세요</b>목록에서 고르면 핵심 조건이 여기에 보여요.</div></div>`;
+    return;
+  }
+  const jj=jeonse(s), pp=perPyeong(s);
+  const phone=s.phone.replace(/[^0-9+]/g,'');
+  const map='https://map.naver.com/p/search/'+encodeURIComponent(s.addr);
+  el.innerHTML=`<div class="dwrap">
+    <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
+      <button class="btn" data-act="edit">수정</button></div>
+    <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
+      <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
+
+    <div class="sec"><h3>핵심 조건</h3><div class="tiles">
+      <div class="tile"><i>보증금</i><b>${won(s.deposit)}</b></div>
+      <div class="tile"><i>월세</i><b>${rentTxt(s.rent)}</b></div>
+      <div class="tile"><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
+      <div class="tile key"><i>환산보증금</i><b>${jj===null?'-':won(jj)}</b><small>보증금 + 월세×100</small></div>
+      <div class="tile key"><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b><small>월세 ÷ 전용면적</small></div>
+      <div class="tile"><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평':'-'}</b><small>${isNum(s.pyeong)?'약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡':''}</small></div>
+    </div></div>
+
+    <div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
+      ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
+    </div></div>
+
+    <div class="sec"><div class="sechead"><h3>상담 이력${s.logs.filter(l=>!isSys(l)).length?' · '+s.logs.filter(l=>!isSys(l)).length+'건':''}</h3>
+      <button class="btn primary" data-act="addLog">＋ 기록 남기기</button></div>
+      ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}" style="margin:0 0 10px">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
+      ${s.logs.length?`<div class="logs">${s.logs.map(l=>`<button class="log${isSys(l)?' sys':''}" data-act="editLog" data-id="${esc(l.id)}">
+        <div class="lt"><b>${fmtD(l.date)}</b><span class="kind k-${esc(l.kind)}">${esc(l.kind)}</span></div>
+        <div class="lx">${esc(l.text)}</div>
+        ${l.next?`<div class="ln">→ 다음 ${fmtD(l.next)}</div>`:''}</button>`).join('')}</div>`
+      :'<span class="muted">아직 상담 기록이 없어요. 방문·통화 후 바로 남겨 두세요.</span>'}</div>
+
+    <div class="sec"><h3>후보 등급</h3><div class="seg grades">
+      ${GRADES.map(g=>`<button class="${s.grade===g?'on '+gClass(g):''}" data-act="setGrade" data-v="${g}">${g==='-'?'미정':g}</button>`).join('')}
+    </div></div>
+
+    <div class="sec"><h3>정보</h3><div class="rows">
+      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>
+      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>수정</i><span class="muted">${ago(s.updated)} · 등록 ${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
+    </div></div>
+
+    <div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>
+
+    <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
+  </div>`;
+}
+function render(){renderTodo();renderChips();renderList();renderDetail();updateChip()}
+
+/* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
+function openDetail(id){
+  ui.sel=id;
+  if(mobile()&&!(history.state&&history.state.d)) history.pushState({d:1},'');
+  render();
+  $('#detail').scrollTop=0;
+}
+function closeDetail(){
+  if(mobile()&&history.state&&history.state.d){history.back();return}
+  ui.sel=null;render();
+}
+addEventListener('popstate',()=>{ui.sel=null;render()});
+
+/* ── 등록/수정 폼 ── */
+const F=id=>$('#f-'+id);
+let editId=null;
+function hint(k){const v=numOrNull(F(k).value);$('#h-'+k).textContent=v===null?'':(v===0&&k==='premium'?'무권리':'= '+won(v))}
+function openForm(id){
+  editId=id||null;
+  const s=id?shops.find(x=>x.id===id):null;
+  $('#formTitle').textContent=s?'상가 수정':'상가 등록';
+  $('#f-err').textContent='';
+  document.querySelectorAll('#form .bad').forEach(e=>e.classList.remove('bad'));
+  F('stage').innerHTML=STAGES.map(x=>`<option>${x}</option>`).join('');
+  const v=(k,d='')=>s&&s[k]!=null?s[k]:d;
+  F('name').value=v('name');F('addr').value=v('addr');F('floor').value=v('floor');F('pyeong').value=v('pyeong');
+  F('deposit').value=v('deposit');F('rent').value=v('rent');F('premium').value=v('premium');
+  F('grade').value=v('grade','-');F('stage').value=v('stage',ui.stage!=='전체'&&STAGES.includes(ui.stage)?ui.stage:STAGES[0]);
+  F('contact').value=v('contact');F('phone').value=v('phone');F('memo').value=v('memo');
+  ['deposit','rent','premium'].forEach(hint);
+  $('#formDlg').showModal();
+  F('name').focus();
+}
+function submitForm(e){
+  e.preventDefault();
+  const name=F('name').value.trim(), addr=F('addr').value.trim();
+  F('name').classList.toggle('bad',!name);F('addr').classList.toggle('bad',!addr);
+  if(!name||!addr){$('#f-err').textContent='상가명과 주소는 꼭 입력해 주세요.';(name?F('addr'):F('name')).focus();return}
+  for(const k of ['pyeong','deposit','rent','premium']){
+    if(F(k).value!==''&&numOrNull(F(k).value)===null){$('#f-err').textContent='숫자는 0 이상으로 입력해 주세요.';F(k).focus();return}
+  }
+  const old=editId?shops.find(x=>x.id===editId):null;
+  const rec=clean({
+    id:old?old.id:uid(),name,addr,floor:F('floor').value,pyeong:F('pyeong').value,
+    deposit:F('deposit').value,rent:F('rent').value,premium:F('premium').value,
+    contact:F('contact').value,phone:F('phone').value,memo:F('memo').value,
+    grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
+  });
+  if(old&&old.stage!==rec.stage){rec.logs.push(stageLog(old.stage,rec.stage));sortLogs(rec.logs)}
+  rec._dirty=true; rec._synced=!!(old&&old._synced);
+  if(old) shops[shops.indexOf(old)]=rec; else shops.push(rec);
+  commit();
+  $('#formDlg').close();
+  if(!old){ui.q='';$('#q').value='';ui.stage='전체'}
+  ui.sel=rec.id;
+  if(mobile()&&!(history.state&&history.state.d)) history.pushState({d:1},'');
+  render();
+  toast(old?'수정했어요':'등록했어요');
+}
+
+/* ── 상담 기록 입력 ── */
+let logEdit=null, logKind='방문';
+function setKind(k){
+  logKind=k;
+  $('#l-kind').innerHTML=KINDS.map(x=>`<button type="button" class="${x===k?'on':''}" data-act="logKind" data-v="${x}">${x}</button>`).join('');
+}
+function openLog(logId){
+  const s=shops.find(x=>x.id===ui.sel); if(!s) return;
+  const l=logId?s.logs.find(x=>x.id===logId):null;
+  logEdit={shop:s.id,id:l?l.id:null};
+  $('#logTitle').textContent=l?'상담 기록 수정':'상담 기록 · '+s.name;
+  $('#l-date').value=l?l.date:today();
+  $('#l-text').value=l?l.text:'';
+  $('#l-next').value=l?l.next:'';
+  $('#l-err').textContent='';$('#l-text').classList.remove('bad');
+  $('#l-del').hidden=!l;
+  setKind(l?l.kind:'방문');
+  $('#logDlg').showModal();
+  $('#l-text').focus();
+}
+function submitLog(e){
+  e.preventDefault();
+  const s=shops.find(x=>x.id===(logEdit&&logEdit.shop)); if(!s) return;
+  const text=$('#l-text').value.trim();
+  $('#l-text').classList.toggle('bad',!text);
+  if(!text){$('#l-err').textContent='상담 내용을 한 줄이라도 적어 주세요.';$('#l-text').focus();return}
+  const date=$('#l-date').value||today(), next=$('#l-next').value;
+  if(next&&next<date){$('#l-err').textContent='다음 상담일은 상담일보다 빠를 수 없어요.';$('#l-next').focus();return}
+  const rec=cleanLog({id:logEdit.id||uid(),date,kind:logKind,text,next});
+  const i=logEdit.id?s.logs.findIndex(x=>x.id===logEdit.id):-1;
+  if(i>=0) s.logs[i]=rec; else s.logs.push(rec);
+  sortLogs(s.logs);
+  s.updated=Date.now();s._dirty=true;commit();
+  $('#logDlg').close();render();toast(i>=0?'기록을 고쳤어요':'기록을 남겼어요');
+}
+function deleteLog(){
+  const s=shops.find(x=>x.id===(logEdit&&logEdit.shop)); if(!s||!logEdit.id) return;
+  if(!confirm('이 상담 기록을 삭제할까요?\n되돌릴 수 없어요.')) return;
+  s.logs=s.logs.filter(x=>x.id!==logEdit.id);
+  s.updated=Date.now();s._dirty=true;commit();
+  $('#logDlg').close();render();toast('기록을 삭제했어요');
+}
+
+/* ── 월별 실적: 등록(created)·상담(상담 이력)·계약 완료('→ 계약완료' 단계 변경 기록)를 월별로 셉니다 ── */
+function monthStats(){
+  const now=new Date(), keys=[];
+  for(let k=5;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth()-k,1);keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+  const m=Object.fromEntries(keys.map(k=>[k,{add:0,talk:0,done:0}]));
+  shops.forEach(s=>{
+    const c=ymd(new Date(s.created)).slice(0,7); if(m[c]) m[c].add++;
+    s.logs.forEach(l=>{
+      const k=l.date.slice(0,7); if(!m[k]) return;
+      if(!isSys(l)) m[k].talk++;
+      else if(l.text.endsWith('→ 계약완료')) m[k].done++;
+    });
+  });
+  return keys.map(k=>({key:k,label:Number(k.slice(5))+'월',...m[k]}));
+}
+function renderStats(){
+  const rows=monthStats(), cur=rows[rows.length-1], prev=rows[rows.length-2];
+  const diff=(a,b)=>{const d=a-b;return d===0?'지난달과 같음':`<b class="${d>0?'up':'down'}">${d>0?'▲':'▼'} ${Math.abs(d)}</b> 지난달 대비`};
+  const open=shops.filter(s=>s.stage!=='계약완료'&&s.stage!=='보류').length;
+  const doneAll=shops.filter(s=>s.stage==='계약완료').length;
+  const max=Math.max(1,...rows.map(r=>r.talk));
+  $('#statsBody').innerHTML=`
+    <div class="mstat">
+      <div class="tile key"><i>이번 달 신규 등록</i><b>${cur.add}건</b><small>${diff(cur.add,prev.add)}</small></div>
+      <div class="tile key"><i>이번 달 상담</i><b>${cur.talk}회</b><small>${diff(cur.talk,prev.talk)}</small></div>
+      <div class="tile"><i>이번 달 계약 완료</i><b>${cur.done}건</b><small>전체 계약 완료 ${doneAll}건</small></div>
+      <div class="tile"><i>진행 중인 상가</i><b>${open}건</b><small>완료·보류 제외</small></div>
+    </div>
+    <div class="sec" style="margin:0"><h3>최근 6개월</h3>
+      <table class="mtable"><thead><tr><th>월</th><th>등록</th><th>상담</th><th>계약 완료</th></tr></thead><tbody>
+      ${rows.slice().reverse().map((r,i)=>`<tr class="${i===0?'cur':''}"><td>${r.label}</td><td>${r.add}</td><td><span class="bar" style="width:${Math.round(r.talk/max*48)}px"></span>${r.talk}</td><td>${r.done}</td></tr>`).join('')}
+      </tbody></table></div>
+    <div class="unit" style="font-size:12px">상담은 '상담 기록'을 남긴 횟수입니다. 계약 완료는 단계를 '계약완료'로 바꾼 날짜로 셉니다. 이 기능이 생기기 전에 완료로 바꾼 상가는 달별 숫자에 들어가지 않고 '전체 계약 완료'에만 들어가요.</div>`;
+}
+
+/* ── 샘플 · 백업 ── */
+function addSamples(){
+  const t=Date.now(), d=864e5;
+  const rows=[
+    {name:'(샘플) 역세권 코너 1층',addr:'서울 ○○구 샘플로 12',floor:'1층',pyeong:18,deposit:20000,rent:450,premium:5000,contact:'김중개 · 샘플부동산',phone:'010-0000-0001',grade:'A',stage:'조건협의',memo:'출구 앞 코너. 점심 유동 많음. 권리금 협의 여지 있음.',updated:t-1*d,
+      logs:[{date:ymd(new Date(t-4*d)),kind:'방문',text:'현장 방문. 점심시간 유동 확인, 코너라 가시성 좋음.'},
+            {date:ymd(new Date(t-1*d)),kind:'통화',text:'임대인과 통화. 권리금 4,000만까지 가능하다고 함.',next:ymd(new Date(t+2*d))}]},
+    {name:'(샘플) 대학가 이면 2층',addr:'서울 ○○구 연습길 7',floor:'2층',pyeong:25,deposit:5000,rent:220,premium:0,contact:'박임대',phone:'010-0000-0002',grade:'B',stage:'현장확인',memo:'가시성 낮음. 임대료는 저렴.',updated:t-3*d},
+    {name:'(샘플) 주택가 상가동 1층',addr:'경기 ○○시 예시대로 88',floor:'1층',pyeong:12,deposit:3000,rent:150,premium:1500,contact:'이사장 · 예시공인',phone:'010-0000-0003',grade:'-',stage:'후보발굴',memo:'',updated:t-8*d}
+  ];
+  rows.forEach(r=>shops.push(clean(r)));
+  save();render();toast('샘플 3건을 넣었어요');
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify({app:'sanggwon-note',version:1,exported:new Date().toISOString(),shops:shops.map(pub)},null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='상가노트_백업_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('백업 파일을 내려받았어요');
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const j=JSON.parse(r.result), arr=Array.isArray(j)?j:j&&j.shops;
+      if(!Array.isArray(arr)) throw 0;
+      const recs=arr.map(clean).filter(Boolean);
+      if(!recs.length){toast('불러올 상가가 없는 파일이에요');return}
+      if(!confirm('상가 '+recs.length+'건을 불러올까요?\n같은 상가는 파일 내용으로 덮어씁니다.')) return;
+      recs.forEach(n=>{n._dirty=true;n._synced=false;n.updated=Date.now();const i=shops.findIndex(x=>x.id===n.id);if(i>=0){n._synced=shops[i]._synced;shops[i]=n}else shops.push(n)});
+      commit();render();toast(recs.length+'건 불러왔어요');
+    }catch(e){toast('상가노트 백업 파일이 아니에요')}
+  };
+  r.readAsText(file);
+}
+
+/* ── 구글 시트 동기화 (Apps Script 웹앱, 설정은 이 기기에만 저장) ── */
+const SKEY='sanggwon-note.sync';
+const URL_OK=/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+\/|macros\/)s\/[\w-]+\/exec$/;
+/* 구글 Apps Script 안에서 열렸을 때(휴대폰용 주소)는 구글 로그인으로 자동 연결됩니다. */
+const HOSTED=!!(window.google&&window.google.script&&window.google.script.run);
+let sync=loadSync();
+let syncState=sync.url?'idle':'off', syncMsg='', syncing=false, syncAgain=false, syncTimer=null;
+function loadSync(){
+  try{let raw=localStorage.getItem(SKEY);
+    const cfg=window.SANGGWON_SYNC; // config.local.js(선택): 처음 한 번만 주소·비밀번호를 자동 채웁니다
+    if(raw===null&&cfg&&URL_OK.test(cfg.url||'')&&String(cfg.token||'').length>=8)raw=JSON.stringify({url:cfg.url,token:cfg.token});
+    const o=JSON.parse(raw||'{}');
+    const r={url:str(o.url,300),token:str(o.token,200),last:isNum(o.last)?o.last:0,deleted:Array.isArray(o.deleted)?o.deleted.map(String):[]};
+    if(HOSTED){r.url='hosted';r.token='hosted'}
+    return r}
+  catch(e){return HOSTED?{url:'hosted',token:'hosted',last:0,deleted:[]}:{url:'',token:'',last:0,deleted:[]}}
+}
+function saveSync(){try{localStorage.setItem(SKEY,JSON.stringify(sync))}catch(e){}}
+const pub=s=>{const {_dirty,_synced,...p}=s;return p};
+const isSample=s=>s.name.startsWith('(샘플)');
+function commit(){save();saveSync();scheduleSync()}
+
+function updateChip(){
+  const c=$('#syncChip'); if(!c) return;
+  const t=n=>new Date(n).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  const map={
+    off:['시트 연결 안 됨',''], idle:['시트 연결됨',''], pending:['동기화 대기',''], syncing:['동기화 중…',''],
+    ok:['시트 동기화 '+t(sync.last),'ok'], error:['동기화 실패','bad']
+  };
+  const [txt,cls]=map[syncState]||map.off;
+  c.textContent=txt; c.className='syncchip'+(cls?' '+cls:''); c.title=syncMsg||'눌러서 지금 동기화';
+}
+function scheduleSync(){
+  if(!sync.url||!sync.token) return;
+  syncState='pending';updateChip();
+  clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),2500);
+}
+function applyServer(list,sent){
+  const srv=new Map();
+  list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id))srv.set(n.id,n)});
+  const next=[];
+  shops.forEach(l=>{
+    const n=srv.get(l.id);
+    if(n){
+      srv.delete(l.id);
+      const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
+      if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
+      else{n._dirty=false;n._synced=true;next.push(n)}
+    }else if(l._synced&&!l._dirty&&!isSample(l)){
+      /* 다른 곳에서 삭제된 상가: 이 기기에서도 제거 */
+    }else next.push(l);
+  });
+  srv.forEach(n=>{n._dirty=false;n._synced=true;next.push(n)});
+  shops=next;
+  if(ui.sel&&!shops.some(s=>s.id===ui.sel)) ui.sel=null;
+}
+async function doSync(manual){
+  if(!sync.url||!sync.token){if(manual)openSync();return}
+  if(syncing){syncAgain=true;return}
+  clearTimeout(syncTimer);
+  syncing=true;syncState='syncing';syncMsg='';updateChip();
+  const up=shops.filter(s=>(s._dirty||!s._synced)&&!isSample(s));
+  const sent=new Map(up.map(s=>[s.id,s.updated]));
+  const dels=[...sync.deleted];
+  try{
+    const body=JSON.stringify({token:sync.token,action:'sync',upserts:up.map(pub),deletes:dels});
+    let j;
+    if(HOSTED){
+      j=JSON.parse(await new Promise((ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ng).syncFromApp(body)));
+    }else{
+      const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+      if(!res.ok) throw new Error('서버 응답 '+res.status);
+      j=await res.json();
+    }
+    if(!j.ok) throw new Error(j.error==='auth'?'auth':(j.error||'알 수 없는 오류'));
+    applyServer(Array.isArray(j.shops)?j.shops:[],sent);
+    sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
+    sync.last=Date.now();saveSync();save();
+    syncState='ok';syncMsg='';
+    if(manual) toast('시트와 동기화했어요 (상가 '+shops.length+'건)');
+  }catch(e){
+    syncState='error';
+    syncMsg=e.message==='auth'?'비밀번호(토큰)가 시트 쪽과 달라요. 연결 설정에서 확인해 주세요.'
+      :e instanceof TypeError?'시트에 연결하지 못했어요. 인터넷과 웹 앱 URL, 배포의 액세스 설정(모든 사용자)을 확인해 주세요.'
+      :'동기화에 실패했어요: '+e.message;
+    toast(syncMsg);
+  }finally{
+    syncing=false;render();
+    if(syncAgain){syncAgain=false;scheduleSync()}
+  }
+}
+function openSync(){
+  $('#s-url').value=sync.url;$('#s-token').value=sync.token;$('#s-err').textContent='';
+  $('#syncDlg').showModal();
+  (sync.url?$('#s-token'):$('#s-url')).focus();
+}
+function saveSyncForm(){
+  const url=$('#s-url').value.trim(), token=$('#s-token').value.trim();
+  if(!URL_OK.test(url)){$('#s-err').textContent='구글 Apps Script 웹 앱 URL(…/exec 로 끝나는 주소)을 붙여 넣어 주세요.';$('#s-url').focus();return}
+  if(token.length<8){$('#s-err').textContent='비밀번호(토큰)는 8자 이상으로 입력해 주세요.';$('#s-token').focus();return}
+  if(url!==sync.url){sync.deleted=[];shops.forEach(s=>{s._synced=false})}
+  sync.url=url;sync.token=token;saveSync();save();
+  $('#syncDlg').close();doSync(true);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&sync.url&&sync.token&&Date.now()-sync.last>60000) doSync(false);
+});
+
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+
+/* ── 이벤트 ── */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const act=b.dataset.act, id=b.dataset.id, v=b.dataset.v;
+  const cur=shops.find(x=>x.id===ui.sel);
+  switch(act){
+    case 'new':$('#menuDlg').close();openForm();break;
+    case 'cancel':$('#formDlg').close();break;
+    case 'open':openDetail(id);break;
+    case 'back':closeDetail();break;
+    case 'edit':if(cur)openForm(cur.id);break;
+    case 'stage':ui.stage=v;render();break;
+    case 'todo':ui.todo=!ui.todo;render();break;
+    case 'reset':ui.q='';ui.stage='전체';ui.todo=false;$('#q').value='';render();break;
+    case 'setStage':if(cur){changeStage(cur,v);cur.updated=Date.now();cur._dirty=true;commit();render()}break;
+    case 'setGrade':if(cur){cur.grade=v;cur.updated=Date.now();cur._dirty=true;commit();render()}break;
+    case 'del':
+      if(cur&&confirm('「'+cur.name+'」을(를) 삭제할까요?\n되돌릴 수 없어요.')){
+        if(cur._synced&&!sync.deleted.includes(cur.id)) sync.deleted.push(cur.id);
+        shops=shops.filter(x=>x.id!==cur.id);commit();ui.sel=null;
+        if(mobile()&&history.state&&history.state.d) history.back(); else render();
+        toast('삭제했어요');
+      }break;
+    case 'addLog':openLog();break;
+    case 'editLog':openLog(id);break;
+    case 'logKind':setKind(v);break;
+    case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
+    case 'cancelLog':$('#logDlg').close();break;
+    case 'delLog':deleteLog();break;
+    case 'menu':$('#menuDlg').showModal();break;
+    case 'closeMenu':$('#menuDlg').close();break;
+    case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
+    case 'statsClose':$('#statsDlg').close();break;
+    case 'privOpen':$('#menuDlg').close();$('#privDlg').showModal();break;
+    case 'privClose':$('#privDlg').close();break;
+    case 'sample':$('#menuDlg').close();addSamples();break;
+    case 'export':$('#menuDlg').close();exportData();break;
+    case 'import':$('#file').click();break;
+    case 'syncNow':if(sync.url&&sync.token)doSync(true);else openSync();break;
+    case 'syncSetup':$('#menuDlg').close();if(HOSTED)toast('이 주소에서는 구글 로그인으로 자동 연결돼 있어요');else openSync();break;
+    case 'syncClose':$('#syncDlg').close();break;
+    case 'syncSave':saveSyncForm();break;
+    case 'syncOff':
+      if(confirm('구글 시트 연결을 해제할까요?\n이 기기의 상가 데이터와 시트의 데이터는 그대로 남습니다.')){
+        sync={url:'',token:'',last:0,deleted:[]};saveSync();$('#syncDlg').close();syncState='off';render();toast('연결을 해제했어요');
+      }break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();openDetail(e.target.dataset.id)}
+});
+$('#q').addEventListener('input',e=>{ui.q=e.target.value.trim();render()});
+$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;render()});
+$('#form').addEventListener('submit',submitForm);
+$('#logForm').addEventListener('submit',submitLog);
+['deposit','rent','premium'].forEach(k=>F(k).addEventListener('input',()=>hint(k)));
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(f){$('#menuDlg').close();importData(f)}
+});
+/* 바깥 영역 클릭으로 시트 닫기 */
+['formDlg','menuDlg'].forEach(id=>{
+  const d=$('#'+id);
+  d.addEventListener('mousedown',e=>{if(e.target===d&&id==='menuDlg')d.close()});
+});
+
+/* 홈 화면 설치(PWA): 일반 주소(https)에서만 켜집니다. 구글 Apps Script 안에서는 쓰지 않아요. */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+load();render();
+if(sync.url&&sync.token) doSync(false);
+if(!storageOk) toast('이 브라우저에서는 저장이 제한돼요. 백업을 자주 받아 두세요.');
+</script>
+</body>
+</html>
