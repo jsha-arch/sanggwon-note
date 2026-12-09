@@ -224,6 +224,13 @@ body{-webkit-tap-highlight-color:transparent}
 .istep b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#0f6b5c);color:#fff;font-size:13px;display:grid;place-items:center}
 .istep span{flex:1;font-size:14px}
 .inote{background:#fff7e0;border:1px solid #ecd9a0;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.card{display:block;padding:0;overflow:hidden}
+.crow{display:flex;gap:12px;padding:14px}
+.card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
+.dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
+.phbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.phbox img{width:96px;height:72px;object-fit:cover;border-radius:10px;background:#eee}
+.phbox img[hidden],.phbox button[hidden]{display:none}
 .tabbar{display:none}
 @media(max-width:899px){
   .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
@@ -245,7 +252,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.7</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.8</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -304,6 +311,11 @@ body{-webkit-tap-highlight-color:transparent}
         <div class="fld"><label for="f-phone">연락처</label><input id="f-phone" type="tel" maxlength="20" placeholder="010-0000-0000"></div>
       </div>
       <div class="unit" style="font-size:12px;margin:-4px 0 10px">임대인·중개사 연락처는 업무에 필요한 만큼만 적어 주세요. 주민등록번호·계좌번호·카드번호는 입력하지 마세요.</div>
+      <div class="fld"><label>대표 사진</label>
+        <div class="phbox"><img id="f-phimg" alt="대표 사진 미리보기" hidden>
+          <button type="button" class="btn" data-act="photoPick">사진 찍기·고르기</button>
+          <button type="button" class="btn" id="f-phdel" data-act="photoDel" hidden>지우기</button></div>
+        <input id="f-phfile" type="file" accept="image/*" hidden></div>
       <div class="fld"><label for="f-memo">메모</label><textarea id="f-memo" maxlength="2000" placeholder="입지 느낌, 유동인구, 특이사항 등"></textarea></div>
       <div class="err" id="f-err" role="alert"></div>
     </div>
@@ -344,7 +356,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.7 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.8 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
@@ -472,6 +484,7 @@ function clean(o){
     id:str(o.id,40)||uid(), name, addr, floor:str(o.floor,12), pyeong:numOrNull(o.pyeong),
     deposit:numOrNull(o.deposit), rent:numOrNull(o.rent), premium:numOrNull(o.premium),
     contact:str(o.contact,40), phone:str(o.phone,20), memo:str(o.memo,2000),
+    photo:(typeof o.photo==='string'&&o.photo.length<=60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.photo))?o.photo:'',
     grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
     logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
@@ -545,6 +558,7 @@ function renderList(){
     const pp=perPyeong(s);
     const meta=[s.floor,isNum(s.pyeong)?s.pyeong+'평':'',pp!==null?'평당 월세 '+pp+'만':'',ago(s.updated)].filter(Boolean).join(' · ');
     return `<div class="card${ui.sel===s.id?' sel':''}" role="button" tabindex="0" data-act="open" data-id="${esc(s.id)}">
+      ${s.photo?`<img class="ph" alt="" src="${s.photo}">`:''}<div class="crow">
       <div class="grade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div class="body">
         <div class="t"><b>${esc(s.name)}</b><span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></div>
@@ -556,7 +570,7 @@ function renderList(){
         </div>
         <div class="meta">${esc(meta)}</div>
         ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
-      </div></div>`;
+      </div></div></div>`;
   }).join('');
 }
 
@@ -580,6 +594,7 @@ function renderDetail(){
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
       <button class="btn" data-act="edit">수정</button></div>
+    ${s.photo?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${s.photo}">`:''}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
 
@@ -646,6 +661,20 @@ addEventListener('popstate',()=>{ui.sel=null;render()});
 const F=id=>$('#f-'+id);
 let editId=null;
 function hint(k){const v=numOrNull(F(k).value);$('#h-'+k).textContent=v===null?'':(v===0&&k==='premium'?'무권리':'= '+won(v))}
+/* 대표 사진: 폰 카메라·갤러리 사진을 작게 줄여(약 40KB 이하) 상가와 함께 저장·동기화합니다. */
+let formPhoto='';
+function showFormPhoto(){const im=$('#f-phimg');im.hidden=!formPhoto;if(formPhoto)im.src=formPhoto;$('#f-phdel').hidden=!formPhoto}
+async function shrinkPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw 0;
+    const k=Math.min(1,480/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    for(const q of [.72,.6,.5,.4,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=45000)return d}
+    return '';
+  }finally{URL.revokeObjectURL(url)}
+}
 function openForm(id){
   editId=id||null;
   const s=id?shops.find(x=>x.id===id):null;
@@ -659,6 +688,7 @@ function openForm(id){
   F('grade').value=v('grade','-');F('stage').value=v('stage',ui.stage!=='전체'&&STAGES.includes(ui.stage)?ui.stage:STAGES[0]);
   F('contact').value=v('contact');F('phone').value=v('phone');F('memo').value=v('memo');
   ['deposit','rent','premium'].forEach(hint);
+  formPhoto=v('photo');showFormPhoto();
   $('#formDlg').showModal();
   F('name').focus();
 }
@@ -675,7 +705,7 @@ function submitForm(e){
     id:old?old.id:uid(),name,addr,floor:F('floor').value,pyeong:F('pyeong').value,
     deposit:F('deposit').value,rent:F('rent').value,premium:F('premium').value,
     contact:F('contact').value,phone:F('phone').value,memo:F('memo').value,
-    grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
+    photo:formPhoto,grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
   });
   if(old&&old.stage!==rec.stage){rec.logs.push(stageLog(old.stage,rec.stage));sortLogs(rec.logs)}
   rec._dirty=true; rec._synced=!!(old&&old._synced);
@@ -847,6 +877,13 @@ function scheduleSync(){
   syncState='pending';updateChip();
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),2500);
 }
+document.addEventListener('change',async e=>{
+  if(e.target&&e.target.id==='f-phfile'){
+    const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    try{const d=await shrinkPhoto(f);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhoto=d;showFormPhoto()}
+    catch(err){toast('사진을 읽지 못했어요')}
+  }
+});
 function applyServer(list,sent){
   const srv=new Map();
   list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id))srv.set(n.id,n)});
@@ -857,7 +894,7 @@ function applyServer(list,sent){
       srv.delete(l.id);
       const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
       if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
-      else{n._dirty=false;n._synced=true;next.push(n)}
+      else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;next.push(n)}
     }else if(l._synced&&!l._dirty&&!isSample(l)){
       /* 다른 곳에서 삭제된 상가: 이 기기에서도 제거 */
     }else next.push(l);
@@ -962,6 +999,8 @@ document.addEventListener('click',e=>{
     case 'privOpen':$('#menuDlg').close();$('#privDlg').showModal();break;
     case 'privClose':$('#privDlg').close();break;
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
+    case 'photoPick':$('#f-phfile').click();break;
+    case 'photoDel':formPhoto='';showFormPhoto();break;
     case 'refreshApp':refreshApp();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
     case 'export':$('#menuDlg').close();exportData();break;
