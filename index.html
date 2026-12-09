@@ -216,6 +216,14 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .mtable tr.cur td{font-weight:700;background:var(--accent-soft)}
 .bar{display:inline-block;height:8px;border-radius:99px;background:var(--accent);vertical-align:middle;margin-right:6px;min-width:2px}
 #statsDlg{width:min(460px,calc(100% - 24px))}
+.btn[hidden]{display:none}
+html,body{overscroll-behavior-y:contain}
+body{-webkit-tap-highlight-color:transparent}
+@media (display-mode:standalone){body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-user-select:text;user-select:text}}
+.istep{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}
+.istep b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#0f6b5c);color:#fff;font-size:13px;display:grid;place-items:center}
+.istep span{flex:1;font-size:14px}
+.inote{background:#fff7e0;border:1px solid #ecd9a0;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
 .toast[hidden]{display:none}
 </style>
@@ -318,6 +326,7 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
+    <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
     <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
@@ -327,6 +336,11 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
     <input id="file" type="file" accept="application/json,.json" hidden>
   </div>
   <div class="ffoot"><button class="btn" data-act="closeMenu">닫기</button></div>
+</dialog>
+<dialog id="installDlg" class="menu" aria-label="앱으로 설치">
+  <div class="fhead"><h2>앱으로 설치</h2></div>
+  <div class="fbody" id="installBody"></div>
+  <div class="ffoot"><button class="btn" data-act="installClose">닫기</button></div>
 </dialog>
 <dialog id="statsDlg" class="menu" aria-label="월별 실적">
   <div class="fhead"><h2>월별 실적</h2></div>
@@ -915,6 +929,9 @@ document.addEventListener('click',e=>{
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
     case 'statsClose':$('#statsDlg').close();break;
+    case 'installOpen':$('#menuDlg').close();renderInstall();$('#installDlg').showModal();break;
+    case 'installClose':$('#installDlg').close();break;
+    case 'installNow':doInstall();break;
     case 'privOpen':$('#menuDlg').close();$('#privDlg').showModal();break;
     case 'privClose':$('#privDlg').close();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
@@ -949,6 +966,37 @@ $('#file').addEventListener('change',e=>{
 });
 
 /* 홈 화면 설치(PWA): 일반 주소(https)에서만 켜집니다. 구글 Apps Script 안에서는 쓰지 않아요. */
+/* ── 앱으로 설치 안내 (홈 화면 아이콘이 삼성 인터넷 탭이 아니라 앱 창으로 열리게) ── */
+let installEv=null;
+const isStandalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+addEventListener('appinstalled',()=>{installEv=null;toast('앱이 설치됐어요. 홈 화면의 아이콘으로 열어 보세요')});
+function renderInstall(){
+  const ua=navigator.userAgent, samsung=/SamsungBrowser/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua);
+  let h='';
+  if(installEv){
+    h+='<p>아래 버튼을 누르면 이 기기에 앱이 설치됩니다. 설치되면 주소창 없이 전체 화면으로 열려요.</p><button class="btn primary" data-act="installNow">지금 설치</button>';
+  }else if(ios){
+    h+='<div class="istep"><b>1</b><span>사파리 아래쪽 <strong>공유(□↑)</strong> 버튼을 누릅니다.</span></div><div class="istep"><b>2</b><span><strong>홈 화면에 추가</strong>를 누르고 <strong>추가</strong>를 누릅니다.</span></div>';
+  }else if(samsung){
+    h+='<p><strong>삼성 인터넷</strong>으로 열고 계시네요. 가장 확실한 방법은 크롬으로 설치하는 겁니다.</p>';
+    h+='<div class="istep"><b>1</b><span>크롬 앱에서 이 주소를 엽니다. (주소: <strong>'+esc(location.origin+location.pathname)+'</strong>)</span></div>';
+    h+='<div class="istep"><b>2</b><span>크롬 오른쪽 위 <strong>⋮</strong> 메뉴 → <strong>앱 설치</strong> (또는 홈 화면에 추가 → 설치)를 누릅니다.</span></div>';
+    h+='<div class="istep"><b>3</b><span>이전에 만든 홈 화면 아이콘은 길게 눌러 <strong>삭제</strong>하고, 새 아이콘으로 엽니다.</span></div>';
+    h+='<div class="inote">삼성 인터넷에서 하려면 오른쪽 아래 <strong>≡</strong> 메뉴 → <strong>현재 페이지 추가</strong> → <strong>홈 화면</strong>을 누르세요. 다만 이 방법은 기기·버전에 따라 삼성 인터넷 안에서 열릴 수 있어요.</div>';
+  }else{
+    h+='<div class="istep"><b>1</b><span>오른쪽 위 <strong>⋮</strong> 메뉴를 누릅니다.</span></div><div class="istep"><b>2</b><span><strong>앱 설치</strong> (또는 <strong>홈 화면에 추가</strong>)를 누릅니다.</span></div><div class="istep"><b>3</b><span>이전에 만든 홈 화면 아이콘이 있으면 삭제하고, 새 아이콘으로 엽니다.</span></div>';
+  }
+  if(isStandalone()) h='<p>이미 앱으로 열려 있어요. 주소창이 보이지 않으면 정상입니다.</p>';
+  $('#installBody').innerHTML=h;
+}
+async function doInstall(){
+  if(!installEv){renderInstall();return}
+  installEv.prompt();
+  try{await installEv.userChoice}catch(e){}
+  installEv=null;$('#installDlg').close();
+}
+if(isStandalone()){const b=$('#installBtn');if(b)b.hidden=true}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
