@@ -233,7 +233,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.5</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.6</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -326,6 +326,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.6 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
@@ -936,6 +937,7 @@ document.addEventListener('click',e=>{
     case 'privOpen':$('#menuDlg').close();$('#privDlg').showModal();break;
     case 'privClose':$('#privDlg').close();break;
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
+    case 'refreshApp':refreshApp();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
     case 'export':$('#menuDlg').close();exportData();break;
     case 'import':$('#file').click();break;
@@ -968,6 +970,14 @@ $('#file').addEventListener('change',e=>{
 });
 
 /* 홈 화면 설치(PWA): 일반 주소(https)에서만 켜집니다. 구글 Apps Script 안에서는 쓰지 않아요. */
+async function refreshApp(){
+  toast('최신 버전을 받는 중…');
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  setTimeout(()=>location.reload(),400);
+}
+/* 시트에 연결되면 연습용 샘플은 자동으로 정리해서 폰·PC 목록이 똑같이 보이게 합니다. */
+function cleanSamples(){if(!HOSTED&&sync.url&&sync.token&&shops.some(isSample)){shops=shops.filter(s=>!isSample(s));save()}}
 /* ── 앱으로 설치 안내 (홈 화면 아이콘이 삼성 인터넷 탭이 아니라 앱 창으로 열리게) ── */
 let installEv=null;
 const isStandalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
@@ -1002,7 +1012,7 @@ if(isStandalone()){const b=$('#installBtn');if(b)b.hidden=true}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
-load();render();
+load();cleanSamples();render();
 if(sync.url&&sync.token) doSync(false);
 if(!storageOk) toast('이 브라우저에서는 저장이 제한돼요. 백업을 자주 받아 두세요.');
 </script>
