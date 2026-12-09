@@ -229,6 +229,14 @@ body{-webkit-tap-highlight-color:transparent}
 .card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
 .dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
 .btn:disabled{opacity:.45}
+.chkgrp h4{margin:6px 0 4px;font-size:14px;color:var(--muted)}
+.chkrow{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.chkrow span.lb{flex:1;min-width:0}
+.chkbtns{flex:none;display:flex;gap:6px}
+.chkbtns button{min-height:38px;min-width:54px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;color:var(--muted);font-size:13.5px}
+.chkbtns button.ok.on{background:#0f6b5c;border-color:#0f6b5c;color:#fff}
+.chkbtns button.bad.on{background:var(--danger,#c0392b);border-color:var(--danger,#c0392b);color:#fff}
+#k-note{width:100%;min-height:80px;border:1px solid #d5d0c2;border-radius:12px;padding:10px 12px;font-size:16px;font-family:inherit;resize:vertical}
 /* 아래에서 올라오는 시트: 뒤 화면이 보이고, 손잡이를 끌어 높이를 바꿉니다 */
 dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;z-index:50;width:min(560px,100%);max-height:none;height:var(--sh,60dvh);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.28);transition:height .18s}
 dialog.sheet[open]{display:flex;flex-direction:column}
@@ -316,7 +324,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.22</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.23</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -431,7 +439,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.22 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.23 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -457,6 +465,12 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2>월별 실적</h2></div>
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
+</dialog>
+<dialog id="chkDlg" class="menu sheet" aria-label="현장 점검표">
+  <div class="grab" id="chkGrab" aria-hidden="true"><i></i></div>
+  <div class="fhead"><h2 id="chkTitle">현장 점검표</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
+  <div class="fbody" id="chkBody"></div>
+  <div class="ffoot"><button class="btn primary" data-act="chkClose">닫기</button></div>
 </dialog>
 <dialog id="calcDlg" class="menu sheet" aria-label="예상 수익 계산">
   <div class="grab" id="calcGrab" aria-hidden="true"><i></i></div>
@@ -754,6 +768,9 @@ function renderDetail(){
 
     <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
       <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
+
+    <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
+      <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
 
     <div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
       ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
@@ -1160,6 +1177,31 @@ function saveSyncForm(){
   sync.url=url;sync.token=token;saveSync();save();
   $('#syncDlg').close();doSync(true);
 }
+/* ── 현장 점검표 (체크 결과는 이 기기에만 저장하고 시트로 보내지 않습니다) ── */
+const CHK_KEY='sanggwon-note.check';
+const CHK=[
+  ['건물·시설',[['elec','전기 용량이 충분한가'],['gas','가스 인입이 가능한가'],['water','급배수·하수에 문제 없나'],['vent','환기·덕트 설치가 가능한가'],['wc','화장실 상태·위치'],['sign','간판 설치가 가능한가'],['ceil','천장 높이(층고)']]],
+  ['입지',[['foot','점심·저녁 유동인구 확인'],['park','주차·정차 가능 여부'],['comp','주변 경쟁 업소 확인'],['access','역·정류장 접근성']]],
+  ['계약·서류',[['prem','권리금 협의 가능성'],['term','임대 기간·갱신 조건'],['restore','원상복구 범위'],['use','건물 용도(근린생활 등)'],['legal','불법건축물·근저당 여부']]]
+];
+const CHK_ALL=CHK.flatMap(g=>g[1].map(x=>x[0]));
+let chkId=null;
+function chkLoad(id){try{const o=(JSON.parse(localStorage.getItem(CHK_KEY)||'{}')||{})[id]||{};return {items:(o.items&&typeof o.items==='object')?o.items:{},note:typeof o.note==='string'?o.note:''}}catch(e){return {items:{},note:''}}}
+function chkSave(id,v){try{const a=JSON.parse(localStorage.getItem(CHK_KEY)||'{}')||{};a[id]=v;localStorage.setItem(CHK_KEY,JSON.stringify(a))}catch(e){}}
+function chkSumTxt(id){
+  const v=chkLoad(id), n=k=>CHK_ALL.filter(x=>v.items[x]===k).length, ok=n(1), bad=n(2), left=CHK_ALL.length-ok-bad;
+  if(!ok&&!bad&&!v.note) return '방문하면서 항목별로 좋음·문제를 체크해 보세요. (전체 '+CHK_ALL.length+'개)';
+  return '좋음 '+ok+' · 문제 '+bad+' · 미확인 '+left+(v.note?' · 메모 있음':'');
+}
+function chkRender(){
+  const body=$('#chkBody'); if(!body||!chkId)return; const v=chkLoad(chkId), st=body.scrollTop;
+  body.innerHTML=CHK.map(([g,list])=>`<div class="chkgrp"><h4>${g}</h4>${list.map(([k,lb])=>`<div class="chkrow"><span class="lb">${lb}</span><span class="chkbtns"><button class="ok${v.items[k]===1?' on':''}" data-act="chkSet" data-k="${k}" data-v="1" aria-pressed="${v.items[k]===1}">좋음</button><button class="bad${v.items[k]===2?' on':''}" data-act="chkSet" data-k="${k}" data-v="2" aria-pressed="${v.items[k]===2}">문제</button></span></div>`).join('')}</div>`).join('')+
+    `<div class="chkgrp"><h4>점검 메모</h4><textarea id="k-note" maxlength="1000" placeholder="사장님 말씀, 확인할 것, 사진으로 남길 것 등">${esc(v.note)}</textarea></div>
+    <p class="unit" style="margin:0;font-size:12px">같은 버튼을 한 번 더 누르면 미확인으로 돌아가요. 체크 결과는 이 기기에만 저장되고 시트로는 보내지 않아요.</p>`;
+  body.scrollTop=st;
+}
+function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId){const v=chkLoad(chkId);v.note=e.target.value.slice(0,1000);chkSave(chkId,v);chkSumUpdate()}});
 /* ── 예상 수익 계산기 (입력값은 이 기기에만 저장하고 시트로 보내지 않습니다. 금액 단위: 만원) ── */
 const CALCKEY='sanggwon-note.calc';
 const CALC_DEF={sales:'',cost:'35',labor:'',etc:'',fit:''};
@@ -1230,6 +1272,7 @@ function sheetDrag(dlg,grab){
   [grab,dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
 }
 sheetDrag($('#calcDlg'),$('#calcGrab'));
+sheetDrag($('#chkDlg'),$('#chkGrab'));
 sheetDrag($('#cmpDlg'),$('#cmpGrab'));
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
 const cmp={ids:[],view:'pick'};
@@ -1414,6 +1457,9 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'chkOpen':{const s=shops.find(x=>x.id===id);if(!s)break;chkId=id;$('#chkTitle').textContent=s.name+' 점검표';chkRender();const d=$('#chkDlg');d.style.setProperty('--sh','68dvh');if(!d.open)d.show();break}
+    case 'chkSet':{if(!chkId)break;const k=b.dataset.k,n=Number(v),c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;if(c.items[k]===n)delete c.items[k];else c.items[k]=n;chkSave(chkId,c);chkRender();chkSumUpdate();break}
+    case 'chkClose':$('#chkDlg').close();break;
     case 'calcOpen':calcOpen(id);break;
     case 'calcClose':$('#calcDlg').close();break;
     case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').style.setProperty('--sh','72dvh');if(!$('#cmpDlg').open)$('#cmpDlg').show();break;
