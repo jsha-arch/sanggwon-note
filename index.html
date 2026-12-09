@@ -245,6 +245,14 @@ body{-webkit-tap-highlight-color:transparent}
 .mpop small{display:block;color:#6b7686;margin-bottom:6px}
 .mpop button{background:#0f6b5c;color:#fff;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 @media(max-width:899px){.mapview{bottom:calc(64px + env(safe-area-inset-bottom))}}
+.dscore{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;margin-left:6px;vertical-align:1px}
+.sc-hi{background:#dcf3e6;color:#17713f}.sc-mid{background:#fdecd0;color:#8c5200}.sc-lo{background:#eceef2;color:#4b5565}
+.sbar{height:10px;border-radius:6px;background:#e9ecf0;overflow:hidden;margin:6px 0 10px}
+.sbar i{display:block;height:100%;border-radius:6px}
+.sbar i.sc-hi{background:#2aa56a}.sbar i.sc-mid{background:#e8a33a}.sbar i.sc-lo{background:#9aa3af}
+.sparts{list-style:none;margin:0 0 8px;padding:0;font-size:13.5px}
+.sparts li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
+.sparts li b.neg{color:#c0392b}
 .tabbar{display:none}
 @media(max-width:899px){
   .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
@@ -266,7 +274,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.9</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.10</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -278,6 +286,7 @@ body{-webkit-tap-highlight-color:transparent}
           <option value="grade">등급순</option>
           <option value="rent">월세 낮은순</option>
           <option value="next">다음 상담일순</option>
+          <option value="score">계약 가능성 높은순</option>
         </select>
       </div>
     </header>
@@ -376,7 +385,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.9 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.10 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -546,6 +555,7 @@ function visible(){
   if(ui.todo){a.sort((x,y)=>nextDate(x).localeCompare(nextDate(y))||byRecent(x,y));return a}
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
   else if(ui.sort==='rent') a.sort((x,y)=>(isNum(x.rent)?x.rent:1e12)-(isNum(y.rent)?y.rent:1e12)||byRecent(x,y));
+  else if(ui.sort==='score') a.sort((x,y)=>dealScore(y).score-dealScore(x).score||byRecent(x,y));
   else if(ui.sort==='next') a.sort((x,y)=>(nextDate(x)||'9999').localeCompare(nextDate(y)||'9999')||byRecent(x,y));
   else a.sort(byRecent);
   return a;
@@ -592,10 +602,35 @@ function renderList(){
           <div><i>월세</i><b>${rentTxt(s.rent)}</b></div>
           <div><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
         </div>
-        <div class="meta">${esc(meta)}</div>
+        <div class="meta">${esc(meta)}${(()=>{const d=dealScore(s);return `<span class="dscore ${d.cls}">${s.stage==='계약완료'?'계약 완료':'가능성 '+d.score}</span>`})()}</div>
         ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
       </div></div></div>`;
   }).join('');
+}
+
+/* ── 계약 가능성 점수: 단계·등급·상담 기록·다음 상담일·입력한 조건으로 계산하는 참고용 점수(0~99) ── */
+function dealScore(s){
+  if(s.stage==='계약완료') return {score:100,label:'계약 완료',cls:'sc-hi',parts:[['진행 단계 계약완료',100]]};
+  const parts=[], add=(t,n)=>{if(n)parts.push([t,n])};
+  add('진행 단계 '+s.stage,{'후보발굴':10,'현장확인':30,'조건협의':55,'계약진행':80,'보류':5}[s.stage]||10);
+  add('후보 등급 '+(s.grade==='-'?'미정':s.grade),{A:15,B:8,C:2}[s.grade]||0);
+  const real=s.logs.filter(l=>!isSys(l));
+  add('상담 기록 '+real.length+'건',Math.min(real.length,5)*2);
+  const last=real.map(l=>l.date).sort().pop();
+  if(last){
+    const d=Math.round((new Date(today()+'T00:00:00')-new Date(last+'T00:00:00'))/864e5);
+    if(d<=7) add('최근 7일 안에 상담함',8); else if(d<=14) add('최근 14일 안에 상담함',4);
+    else if(d>30&&s.stage!=='후보발굴') add('30일 넘게 상담 없음',-8);
+  }else if(s.stage!=='후보발굴') add('상담 기록 없음',-5);
+  const nx=nextDate(s);
+  if(nx) add(nx<today()?'다음 상담일이 지남':'다음 상담 예약됨',nx<today()?-5:5);
+  const filled=[isNum(s.deposit),isNum(s.rent),isNum(s.pyeong),!!s.phone].filter(Boolean).length;
+  add('핵심 조건 입력 '+filled+'/4',Math.round(filled*1.5));
+  let sc=parts.reduce((a,p)=>a+p[1],0);
+  if(s.stage==='보류') sc=Math.min(sc,15);
+  sc=Math.max(0,Math.min(99,Math.round(sc)));
+  const hold=s.stage==='보류';
+  return {score:sc,label:hold?'보류':sc>=70?'높음':sc>=40?'보통':'낮음',cls:hold||sc<40?'sc-lo':sc>=70?'sc-hi':'sc-mid',parts};
 }
 
 /* 단계 진행 막대: 후보발굴→현장확인→조건협의→계약진행→계약완료 (보류는 따로 표시) */
@@ -635,6 +670,7 @@ function renderDetail(){
       ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
     </div></div>
 
+${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span class="dscore ${d.cls}">${d.score} · ${d.label}</span></h3><div class="sbar"><i class="${d.cls}" style="width:${d.score}%"></i></div><ul class="sparts">${d.parts.map(p=>`<li><span>${esc(p[0])}</span><b class="${p[1]<0?'neg':''}">${p[1]>0?'+':''}${p[1]}</b></li>`).join('')}</ul><p class="unit" style="margin:0;font-size:12px">참고용 점수예요. 단계·등급·상담 기록·다음 상담일·입력한 조건으로 계산하며, 계약을 보장하지 않습니다.</p></div>`})()}
     <div class="sec"><div class="sechead"><h3>상담 이력${s.logs.filter(l=>!isSys(l)).length?' · '+s.logs.filter(l=>!isSys(l)).length+'건':''}</h3>
       <button class="btn primary" data-act="addLog">＋ 기록 남기기</button></div>
       ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}" style="margin:0 0 10px">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
