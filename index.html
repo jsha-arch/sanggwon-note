@@ -296,7 +296,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.16</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.17</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -411,7 +411,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.16 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.17 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -1172,10 +1172,13 @@ async function payGo(){
   const orderId='sn-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   try{localStorage.setItem(ORDKEY,JSON.stringify({orderId,amount:PRO_PRICE,t:Date.now()}))}catch(e){}
   const base=location.origin+location.pathname;
+  /* 토스 결제 입력 창은 페이지 맨 뒤쪽에 생겨서, 모달(요금제 창)이 열려 있으면 클릭이 막힙니다. 먼저 닫습니다. */
+  $('#planDlg').close();
   try{
     await tossW.requestPayment({orderId,orderName:'상가노트 프로 31일 (시험 결제)',successUrl:base+'?pay=ok',failUrl:base+'?pay=fail'});
   }catch(e){
     /* 결제창을 닫았거나 실패하면 여기로 옵니다 */
+    if(!$('#planDlg').open)$('#planDlg').showModal();
     if(e&&e.code==='USER_CANCEL')toast('결제를 취소했어요');
     else toast('결제를 시작하지 못했어요'+(e&&e.message?': '+String(e.message).slice(0,60):''));
   }
