@@ -228,6 +228,14 @@ body{-webkit-tap-highlight-color:transparent}
 .crow{display:flex;gap:12px;padding:14px}
 .card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
 .dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
+.plan{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
+.plan.now{border-color:#0f6b5c}
+.plan.pro{background:#f4faf8}
+.plan .ph2{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.plan .ph2 b{font-size:16px}
+.plan .price{font-weight:800;font-size:16px}
+.plan .price em{font-style:normal;font-size:11px;font-weight:700;background:#fdecd0;color:#8c5200;border-radius:99px;padding:1px 7px;vertical-align:2px}
+.plan ul{margin:0 0 8px;padding-left:18px}
 .gal{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:2px}
 .gal img{width:92px;height:68px;object-fit:cover;border-radius:10px;flex:none;cursor:pointer;background:#e9ecef}
 .xph{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 8px}
@@ -288,7 +296,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.14</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.15</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -403,7 +411,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.14 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.15 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -413,6 +421,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
     <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
     <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
+    <button class="btn" data-act="planOpen">요금제 보기<small>무료와 프로 요금제 비교. 지금은 모든 기능을 무료로 시험 사용 중이에요.</small></button>
     <button class="btn" data-act="privOpen">개인정보·이용 안내<small>어디에 저장되는지, 입력하면 안 되는 정보를 확인하세요.</small></button>
     <input id="file" type="file" accept="application/json,.json" hidden>
   </div>
@@ -427,6 +436,22 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2>월별 실적</h2></div>
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
+</dialog>
+<dialog id="planDlg" class="menu" aria-label="요금제">
+  <div class="fhead"><h2>요금제</h2></div>
+  <div class="fbody" style="font-size:14px;line-height:1.55">
+    <div class="plan now">
+      <div class="ph2"><b>무료</b><span class="price">0원</span></div>
+      <ul><li>상가 10곳까지 관리</li><li>대표 사진 1장</li><li>진행 단계·상담 기록·다음 상담일</li><li>지도 보기, 계약 가능성 점수</li></ul>
+    </div>
+    <div class="plan pro">
+      <div class="ph2"><b>프로</b><span class="price">월 9,900원 <em>예시</em></span></div>
+      <ul><li>상가 수 제한 없음</li><li>추가 사진 3장 (총 4장)</li><li>구글 시트 동기화, 폰·PC 같이 쓰기</li><li>매일 아침 상담 메일 알림</li></ul>
+      <button class="btn primary" data-act="planPro">프로 신청 알아보기</button>
+    </div>
+    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 지금은 위 기능을 모두 제한 없이 무료로 시험 사용 중이고, 결제는 아직 열려 있지 않아요.</p>
+  </div>
+  <div class="ffoot"><button class="btn" data-act="planClose">닫기</button></div>
 </dialog>
 <dialog id="photoDlg" class="pview" aria-label="사진 크게 보기"><div class="pvwrap"><div class="pvbox" id="pvBox"><img id="pvImg" alt="" draggable="false"></div>
   <div class="pvbar"><button class="btn" data-act="pvPrev">◀</button><span id="pvNo"></span><button class="btn" data-act="pvNext">▶</button>
@@ -1150,6 +1175,9 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'planOpen':$('#menuDlg').close();$('#planDlg').showModal();break;
+    case 'planClose':$('#planDlg').close();break;
+    case 'planPro':toast('정식 출시 전이라 아직 결제할 수 없어요. 출시되면 안내해 드릴게요');break;
     case 'pvOut':pzZoom(pz.s/1.5,0,0);break;
     case 'pvIn':pzZoom(pz.s*1.5,0,0);break;
     case 'pvClose':$('#photoDlg').close();break;
