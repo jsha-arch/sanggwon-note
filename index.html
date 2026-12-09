@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.27</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.28</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,7 +438,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.27 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.28 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -752,7 +752,7 @@ function renderDetail(){
   const map='https://map.naver.com/p/search/'+encodeURIComponent(s.addr);
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
-      <button class="btn" data-act="edit">수정</button></div>
+      <button class="btn" data-act="share">공유</button><button class="btn" data-act="edit">수정</button></div>
     ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
@@ -1238,7 +1238,7 @@ function chkSave(id,v){
   s.check=cleanChk(v); s.updated=Date.now(); s._dirty=true;
   clearTimeout(chkT); chkT=setTimeout(()=>{save();saveSync();scheduleSync()},400);
 }
-/* 예전(v0.27) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
+/* 예전(v0.28) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
 function chkMigrate(){
   let old;try{old=JSON.parse(localStorage.getItem(CHK_KEY)||'null')}catch(e){return}
   if(!old||typeof old!=='object'){return}
@@ -1259,6 +1259,30 @@ function chkRender(){
     `<div class="chkgrp"><h4>점검 메모</h4><textarea id="k-note" maxlength="1000" placeholder="사장님 말씀, 확인할 것, 사진으로 남길 것 등">${esc(v.note)}</textarea></div>
     <p class="unit" style="margin:0;font-size:12px">고른 버튼을 한 번 더 누르면 선택이 풀려요. 기록은 구글 시트(점검표 탭)에도 저장돼요.</p>`;
   body.scrollTop=st;
+}
+/* ── 상가 요약 공유 (카톡·문자 등으로 보낼 글을 만들어 공유창을 열고, 안 되면 복사합니다) ── */
+function shareText(s){
+  const v=chkLoad(s.id), jj=jeonse(s), pp=perPyeong(s), L=[];
+  L.push('■ '+s.name);
+  if(s.addr)L.push(s.addr+(s.floor?' · '+s.floor:''));
+  L.push('');
+  L.push('보증금 '+won(s.deposit)+' / 월세 '+rentTxt(s.rent)+' / 권리금 '+premiumTxt(s.premium));
+  const e=[];if(isNum(s.pyeong))e.push('전용 '+s.pyeong+'평 (약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡)');if(jj!==null)e.push('환산보증금 '+won(jj));if(pp!==null)e.push('평당 월세 '+pp+'만');
+  if(e.length)L.push(e.join(' / '));
+  const grp=CHK.map(([g,list])=>{
+    const x=list.filter(([k])=>v.items[k]).map(([k,lb])=>lb+' '+v.items[k].split(',').join(', '));
+    return x.length?'['+g+'] '+x.join(' / '):'';
+  }).filter(Boolean);
+  if(grp.length||v.note){L.push('');L.push('▶ 현장 점검');grp.forEach(x=>L.push(x));if(v.note)L.push('점검 메모: '+v.note)}
+  if(s.memo){L.push('');L.push('메모: '+s.memo)}
+  L.push('');L.push('(상가노트에서 공유)');
+  return L.join('\n');
+}
+async function shareShop(s){
+  const text=shareText(s);
+  try{if(navigator.share){await navigator.share({title:s.name,text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('요약을 복사했어요. 카톡·문자에 붙여 넣으세요')}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'요약을 복사했어요. 카톡·문자에 붙여 넣으세요':'복사하지 못했어요')}
 }
 function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId){const v=chkLoad(chkId);v.note=e.target.value.slice(0,1000);chkSave(chkId,v);chkSumUpdate()}});
@@ -1481,6 +1505,7 @@ document.addEventListener('click',e=>{
     case 'open':openDetail(id);break;
     case 'back':closeDetail();break;
     case 'edit':if(cur)openForm(cur.id);break;
+    case 'share':if(cur)shareShop(cur);break;
     case 'stage':ui.stage=v;render();break;
     case 'todo':ui.todo=!ui.todo;render();break;
     case 'tabTodo':closeMap();if(!todoShops().length){toast('7일 안에 챙길 상담이 없어요');break}ui.todo=true;ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
