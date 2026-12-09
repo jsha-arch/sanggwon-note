@@ -307,7 +307,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.18</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.19</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -422,7 +422,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.18 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.19 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -448,6 +448,11 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2>월별 실적</h2></div>
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
+</dialog>
+<dialog id="calcDlg" class="menu" aria-label="예상 수익 계산">
+  <div class="fhead"><h2 id="calcTitle">예상 수익 계산</h2></div>
+  <div class="fbody" id="calcBody"></div>
+  <div class="ffoot"><button class="btn primary" data-act="calcClose">닫기</button></div>
 </dialog>
 <dialog id="cmpDlg" class="menu" aria-label="상가 비교">
   <div class="fhead"><h2 id="cmpTitle">상가 비교</h2></div>
@@ -735,6 +740,9 @@ function renderDetail(){
       <div class="tile key"><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b><small>월세 ÷ 전용면적</small></div>
       <div class="tile"><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평':'-'}</b><small>${isNum(s.pyeong)?'약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡':''}</small></div>
     </div></div>
+
+    <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
+      <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
 
     <div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
       ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
@@ -1141,6 +1149,56 @@ function saveSyncForm(){
   sync.url=url;sync.token=token;saveSync();save();
   $('#syncDlg').close();doSync(true);
 }
+/* ── 예상 수익 계산기 (입력값은 이 기기에만 저장하고 시트로 보내지 않습니다. 금액 단위: 만원) ── */
+const CALCKEY='sanggwon-note.calc';
+const CALC_DEF={sales:'',cost:'35',labor:'',etc:'',fit:''};
+let calcId=null;
+function calcLoad(id){try{const o=(JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{})[id]||{};return {...CALC_DEF,...o}}catch(e){return {...CALC_DEF}}}
+function calcSave(id,v){try{const a=JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{};a[id]=v;localStorage.setItem(CALCKEY,JSON.stringify(a))}catch(e){}}
+const sgn=n=>n<0?'-'+won(Math.round(-n)):won(Math.round(n));
+function calcOpen(id){
+  const s=shops.find(x=>x.id===id); if(!s)return;
+  calcId=id; const v=calcLoad(id);
+  const f=(k,lb,ph)=>`<div class="fld"><label for="c-${k}">${lb}</label><input id="c-${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="${ph}" value="${esc(v[k])}"></div>`;
+  $('#calcTitle').textContent=s.name;
+  $('#calcBody').innerHTML=`<p class="unit" style="margin:0;font-size:13px">단위는 모두 <b>만원</b>이에요. 월세 ${rentTxt(s.rent)} · 보증금 ${won(s.deposit)} · 권리금 ${premiumTxt(s.premium)}는 상가 정보에서 가져왔어요.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${f('sales','예상 월매출 <span class="unit">(만원)</span>','3000')}${f('cost','원가율 <span class="unit">(%)</span>','35')}
+      ${f('labor','월 인건비 <span class="unit">(만원)</span>','0')}${f('etc','기타 월 경비 <span class="unit">(만원)</span>','0')}
+    </div>
+    ${f('fit','인테리어·시설 투자 <span class="unit">(만원)</span>','0')}
+    <div id="calcOut"></div>
+    <p class="unit" style="margin:0;font-size:12px">입력한 숫자로 단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장돼요.</p>`;
+  calcRun(); $('#calcDlg').showModal();
+}
+function calcRun(){
+  const s=shops.find(x=>x.id===calcId); if(!s||!$('#c-sales'))return;
+  const raw={};['sales','cost','labor','etc','fit'].forEach(k=>raw[k]=$('#c-'+k).value);
+  calcSave(calcId,raw);
+  const g=k=>{const n=parseFloat(raw[k]);return isFinite(n)&&n>=0?n:0};
+  const sales=g('sales'), cost=Math.min(g('cost'),100), labor=g('labor'), etc=g('etc'), fit=g('fit');
+  const rent=isNum(s.rent)?s.rent:0, dep=isNum(s.deposit)?s.deposit:0, prem=isNum(s.premium)?s.premium:0;
+  const margin=1-cost/100, net=sales*margin-rent-labor-etc;
+  const ratio=sales>0?rent/sales*100:null;
+  const be=margin>0?(rent+labor+etc)/margin:null;
+  const invest=prem+fit;
+  let pay='-',payNote='';
+  if(sales>0){
+    if(net<=0){pay='어려움';payNote='월 순이익이 0 이하예요'}
+    else if(invest<=0){pay='0개월';payNote='회수할 투자금이 없어요'}
+    else{const m=Math.ceil(invest/net);pay=m>=12?Math.floor(m/12)+'년'+(m%12?' '+m%12+'개월':''):m+'개월';payNote='(권리금+시설)÷월 순이익'}
+  }
+  const t=(lb,val,sm,key,neg)=>`<div class="tile${key?' key':''}"><i>${lb}</i><b${neg?' style="color:var(--danger)"':''}>${val}</b>${sm?`<small>${sm}</small>`:''}</div>`;
+  $('#calcOut').innerHTML=`<div class="tiles">
+    ${t('월 순이익',sales>0?sgn(net):'-','매출×(1-원가율)-월세-인건비-경비',true,sales>0&&net<0)}
+    ${t('임대료 비율',ratio===null?'-':(Math.round(ratio*10)/10)+'%','월세 ÷ 월매출')}
+    ${t('손익분기 월매출',be===null?'-':won(Math.round(be)),'이 매출 아래면 적자')}
+    ${t('총 초기 투자',won(dep+prem+fit),'보증금+권리금+시설')}
+    ${t('투자 회수 기간',pay,payNote,true)}
+  </div>
+  <p class="unit" style="margin:8px 0 0;font-size:12px">보증금은 계약이 끝나면 돌려받는 돈이라 회수 기간 계산에서는 뺐어요. 일반적으로 월세가 월매출의 10~15% 안쪽이면 부담이 덜하다고 보지만, 업종마다 달라요.</p>`;
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.startsWith('c-'))calcRun()});
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
 const cmp={ids:[],view:'pick'};
 const CMP_ROWS=[
@@ -1324,6 +1382,8 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'calcOpen':calcOpen(id);break;
+    case 'calcClose':$('#calcDlg').close();break;
     case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').showModal();break;
     case 'cmpToggle':{const i=cmp.ids.indexOf(id);if(i>=0)cmp.ids.splice(i,1);else if(cmp.ids.length>=3){toast('최대 3곳까지 비교할 수 있어요');break}else cmp.ids.push(id);cmpRender();break}
     case 'cmpGo':if(cmp.ids.length>=2){cmp.view='result';cmpRender()}break;
