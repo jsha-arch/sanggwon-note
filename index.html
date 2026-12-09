@@ -228,6 +228,17 @@ body{-webkit-tap-highlight-color:transparent}
 .crow{display:flex;gap:12px;padding:14px}
 .card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
 .dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
+.btn:disabled{opacity:.45}
+.cmpitem{display:flex;gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;min-height:56px;margin-bottom:8px}
+.cmpitem.on{border-color:#0f6b5c;background:#f4faf8}
+.cmpitem .ck{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}
+.cmpitem.on .ck{background:#0f6b5c;border-color:#0f6b5c}
+.cmpitem small{display:block;color:var(--muted);font-weight:400}
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+.cmp th,.cmp td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere}
+.cmp th:first-child,.cmp td:first-child{width:62px;text-align:left;color:var(--muted);font-weight:600}
+.cmp td.best{color:#0f6b5c;font-weight:800;background:#f0f8f5}
+.cmpname{border:0;background:none;padding:0;min-height:0;font-weight:800;font-size:13.5px;text-decoration:underline;color:var(--ink);word-break:keep-all}
 .plan{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
 .plan.now{border-color:#0f6b5c}
 .plan.pro{background:#f4faf8}
@@ -296,7 +307,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.17</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.18</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -411,8 +422,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.17 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.18 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
+    <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
@@ -436,6 +448,11 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2>월별 실적</h2></div>
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
+</dialog>
+<dialog id="cmpDlg" class="menu" aria-label="상가 비교">
+  <div class="fhead"><h2 id="cmpTitle">상가 비교</h2></div>
+  <div class="fbody" id="cmpBody"></div>
+  <div class="ffoot" id="cmpFoot"></div>
 </dialog>
 <dialog id="planDlg" class="menu" aria-label="요금제">
   <div class="fhead"><h2>요금제</h2></div>
@@ -1124,6 +1141,51 @@ function saveSyncForm(){
   sync.url=url;sync.token=token;saveSync();save();
   $('#syncDlg').close();doSync(true);
 }
+/* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
+const cmp={ids:[],view:'pick'};
+const CMP_ROWS=[
+  {k:'진행 단계',t:s=>esc(s.stage)},
+  {k:'후보 등급',t:s=>s.grade==='-'?'미정':esc(s.grade)},
+  {k:'가능성',t:s=>s.stage==='계약완료'?'계약 완료':String(dealScore(s).score),v:s=>s.stage==='계약완료'?null:dealScore(s).score,best:'hi'},
+  {k:'보증금',t:s=>won(s.deposit),v:s=>s.deposit,best:'lo'},
+  {k:'월세',t:s=>rentTxt(s.rent),v:s=>s.rent,best:'lo'},
+  {k:'권리금',t:s=>premiumTxt(s.premium),v:s=>s.premium,best:'lo'},
+  {k:'환산 보증금',t:s=>{const j=jeonse(s);return j===null?'-':won(j)},v:s=>jeonse(s),best:'lo'},
+  {k:'면적',t:s=>isNum(s.pyeong)?s.pyeong+'평':'-'},
+  {k:'평당 월세',t:s=>{const p=perPyeong(s);return p===null?'-':p+'만'},v:s=>perPyeong(s),best:'lo'},
+  {k:'층',t:s=>s.floor?esc(s.floor):'-'},
+  {k:'다음 상담',t:s=>nextDate(s)?fmtD(nextDate(s)):'-'},
+  {k:'상담 기록',t:s=>s.logs.filter(l=>!isSys(l)).length+'건'}
+];
+function cmpRender(){
+  cmp.ids=cmp.ids.filter(id=>shops.some(s=>s.id===id));
+  const body=$('#cmpBody'), foot=$('#cmpFoot'), st=body.scrollTop;
+  if(cmp.view==='pick'){
+    $('#cmpTitle').textContent='비교할 상가 고르기';
+    if(shops.length<2){body.innerHTML='<p class="unit">비교하려면 상가가 2곳 이상 필요해요.</p>';foot.innerHTML='<button class="btn" data-act="cmpClose">닫기</button>';return}
+    const list=[...shops].sort((x,y)=>y.updated-x.updated);
+    body.innerHTML='<p class="unit" style="margin:0 0 8px">2~3곳을 눌러 고른 뒤 <b>비교하기</b>를 누르세요. ('+cmp.ids.length+'/3)</p>'+
+      list.map(s=>{const on=cmp.ids.includes(s.id);
+        return `<button class="cmpitem${on?' on':''}" data-act="cmpToggle" data-id="${esc(s.id)}" aria-pressed="${on}"><span class="ck">${on?'✓':''}</span><span><b>${esc(s.name)}</b><small>${esc(s.stage)} · 월세 ${rentTxt(s.rent)} · ${esc(s.addr)}</small></span></button>`}).join('');
+    foot.innerHTML='<button class="btn" data-act="cmpClose">닫기</button><button class="btn primary" data-act="cmpGo"'+(cmp.ids.length<2?' disabled':'')+'>비교하기</button>';
+    body.scrollTop=st;
+    return;
+  }
+  $('#cmpTitle').textContent='상가 비교';
+  const sel=cmp.ids.map(id=>shops.find(s=>s.id===id)).filter(Boolean);
+  const rows=CMP_ROWS.map(r=>{
+    let mark=sel.map(()=>false);
+    if(r.v){
+      const vals=sel.map(r.v), ok=vals.filter(isNum);
+      if(ok.length>=2){const m=r.best==='lo'?Math.min(...ok):Math.max(...ok);if(Math.min(...ok)!==Math.max(...ok))mark=vals.map(x=>x===m)}
+    }
+    return `<tr><td>${r.k}</td>${sel.map((s,i)=>`<td class="${mark[i]?'best':''}">${r.t(s)}</td>`).join('')}</tr>`;
+  }).join('');
+  body.innerHTML=`<table class="cmp"><thead><tr><th></th>${sel.map(s=>`<th><button class="cmpname" data-act="cmpShop" data-id="${esc(s.id)}">${esc(s.name)}</button></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <p class="unit" style="font-size:12px;margin:0">초록색은 비교한 상가 중 가장 유리한 값이에요 (비용은 낮을수록, 가능성은 높을수록). 상가 이름을 누르면 상세로 갑니다. 환산 보증금 = 보증금 + 월세×100.</p>`;
+  foot.innerHTML='<button class="btn" data-act="cmpBack">다시 고르기</button><button class="btn primary" data-act="cmpClose">닫기</button>';
+  body.scrollTop=0;
+}
 /* ── 프로 시험 결제 (토스페이먼츠 시험 모드: 실제 돈은 나가지 않아요) ── */
 const TOSS_CK='test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm'; // 토스 문서에 공개된 시험용 클라이언트 키
 const PRO_PRICE=9900, PLKEY='sanggwon-note.plan', ORDKEY='sanggwon-note.payorder', CUSTKEY='sanggwon-note.custkey';
@@ -1262,6 +1324,12 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').showModal();break;
+    case 'cmpToggle':{const i=cmp.ids.indexOf(id);if(i>=0)cmp.ids.splice(i,1);else if(cmp.ids.length>=3){toast('최대 3곳까지 비교할 수 있어요');break}else cmp.ids.push(id);cmpRender();break}
+    case 'cmpGo':if(cmp.ids.length>=2){cmp.view='result';cmpRender()}break;
+    case 'cmpBack':cmp.view='pick';cmpRender();break;
+    case 'cmpClose':$('#cmpDlg').close();break;
+    case 'cmpShop':$('#cmpDlg').close();openDetail(id);break;
     case 'planOpen':$('#menuDlg').close();planRender();$('#planDlg').showModal();break;
     case 'planClose':$('#planDlg').close();break;
     case 'planPro':payStart();break;
