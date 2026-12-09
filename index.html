@@ -229,6 +229,15 @@ body{-webkit-tap-highlight-color:transparent}
 .card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
 .dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
 .btn:disabled{opacity:.45}
+/* 아래에서 올라오는 시트: 뒤 화면이 보이고, 손잡이를 끌어 높이를 바꿉니다 */
+dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;z-index:50;width:min(560px,100%);max-height:none;height:var(--sh,60dvh);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.28);transition:height .18s}
+dialog.sheet[open]{display:flex;flex-direction:column}
+dialog.sheet.drag{transition:none}
+dialog.sheet .fbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+dialog.sheet .fhead{flex:none;touch-action:none;cursor:grab;gap:8px;flex-wrap:wrap}
+dialog.sheet .ffoot{flex:none}
+.grab{flex:none;padding:9px 0 3px;touch-action:none;cursor:grab}
+.grab i{display:block;width:46px;height:5px;border-radius:99px;background:#cfc9ba;margin:0 auto}
 .cmpitem{display:flex;gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;min-height:56px;margin-bottom:8px}
 .cmpitem.on{border-color:#0f6b5c;background:#f4faf8}
 .cmpitem .ck{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}
@@ -307,7 +316,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.20</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.21</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -422,7 +431,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.20 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.21 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -449,8 +458,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
 </dialog>
-<dialog id="calcDlg" class="menu" aria-label="예상 수익 계산">
-  <div class="fhead"><h2 id="calcTitle">예상 수익 계산</h2></div>
+<dialog id="calcDlg" class="menu sheet" aria-label="예상 수익 계산">
+  <div class="grab" id="calcGrab" aria-hidden="true"><i></i></div>
+  <div class="fhead"><h2 id="calcTitle">예상 수익 계산</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
   <div class="fbody" id="calcBody"></div>
   <div class="ffoot"><button class="btn primary" data-act="calcClose">닫기</button></div>
 </dialog>
@@ -1169,8 +1179,10 @@ function calcOpen(id){
     ${f('fit','인테리어·시설 투자 <span class="unit">(만원)</span>','예: 2000')}
     <div id="calcOut"></div>
     <p class="unit" style="margin:0;font-size:12px">입력한 숫자로 단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장돼요.</p>`;
-  calcRun(); $('#calcDlg').showModal();
-  if(!$('#c-sales').value)$('#c-sales').focus();
+  calcRun();
+  const dl=$('#calcDlg'); dl.style.setProperty('--sh','60dvh');
+  if(!dl.open)dl.show(); /* show(): 뒤 화면이 막히지 않는 시트 */
+  if(!$('#c-sales').value)$('#c-sales').focus({preventScroll:true});
 }
 function calcRun(){
   const s=shops.find(x=>x.id===calcId); if(!s||!$('#c-sales'))return;
@@ -1201,6 +1213,21 @@ function calcRun(){
   <p class="unit" style="margin:8px 0 0;font-size:12px">보증금은 계약이 끝나면 돌려받는 돈이라 회수 기간 계산에서는 뺐어요. 일반적으로 월세가 월매출의 10~15% 안쪽이면 부담이 덜하다고 보지만, 업종마다 달라요.</p>`;
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.startsWith('c-'))calcRun()});
+/* 시트 끌기: 손잡이·제목 줄을 끌면 높이가 바뀌고, 충분히 내리면 닫힙니다 */
+(function(){
+  const dlg=$('#calcDlg'); let on=false,y0=0,h0=0;
+  const vh=()=>window.innerHeight, hnow=()=>dlg.getBoundingClientRect().height;
+  function down(e){on=true;y0=e.clientY;h0=hnow();dlg.classList.add('drag');try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}}
+  function move(e){if(!on)return;dlg.style.setProperty('--sh',Math.max(60,Math.min(vh()*.92,h0-(e.clientY-y0)))+'px')}
+  function up(){
+    if(!on)return; on=false; dlg.classList.remove('drag');
+    const h=hnow();
+    if(h<vh()*.2){dlg.close();return}
+    const pts=[.32,.6,.88].map(p=>p*vh());
+    dlg.style.setProperty('--sh',pts.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a)+'px');
+  }
+  [$('#calcGrab'),dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
+})();
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
 const cmp={ids:[],view:'pick'};
 const CMP_ROWS=[
