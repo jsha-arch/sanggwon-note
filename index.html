@@ -296,7 +296,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.15</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.16</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -411,7 +411,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.15 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.16 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -447,9 +447,14 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <div class="plan pro">
       <div class="ph2"><b>프로</b><span class="price">월 9,900원 <em>예시</em></span></div>
       <ul><li>상가 수 제한 없음</li><li>추가 사진 3장 (총 4장)</li><li>구글 시트 동기화, 폰·PC 같이 쓰기</li><li>매일 아침 상담 메일 알림</li></ul>
-      <button class="btn primary" data-act="planPro">프로 신청 알아보기</button>
+      <p id="planStat" class="unit" style="font-size:13px;margin:0 0 8px;color:#0f6b5c;font-weight:700"></p>
+      <button class="btn primary" id="planProBtn" data-act="planPro">프로 시험 결제하기</button>
+      <div id="payBox" hidden>
+        <div id="pay-method"></div>
+        <button class="btn primary" data-act="payGo">9,900원 시험 결제하기</button>
+      </div>
     </div>
-    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 지금은 위 기능을 모두 제한 없이 무료로 시험 사용 중이고, 결제는 아직 열려 있지 않아요.</p>
+    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 결제는 <b>토스페이먼츠 시험 모드</b>라서 카드 정보를 넣어도 <b>실제로 돈이 나가지 않아요</b>. 시험 결제를 하면 프로 상태가 31일 표시되고, 기능 제한은 아직 걸려 있지 않아요.</p>
   </div>
   <div class="ffoot"><button class="btn" data-act="planClose">닫기</button></div>
 </dialog>
@@ -1089,6 +1094,7 @@ async function doSync(manual){
     }
     if(!j.ok) throw new Error(j.error==='auth'?'auth':(j.error||'알 수 없는 오류'));
     applyServer(Array.isArray(j.shops)?j.shops:[],sent);
+    if(j.plan)setPlan(j.plan);
     if(j.v>=2&&xmig.size){let any=false;shops.forEach(s=>{if(xmig.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xmig.clear();if(any)syncAgain=true}
     sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
     sync.last=Date.now();saveSync();save();
@@ -1117,6 +1123,84 @@ function saveSyncForm(){
   if(url!==sync.url){sync.deleted=[];shops.forEach(s=>{s._synced=false})}
   sync.url=url;sync.token=token;saveSync();save();
   $('#syncDlg').close();doSync(true);
+}
+/* ── 프로 시험 결제 (토스페이먼츠 시험 모드: 실제 돈은 나가지 않아요) ── */
+const TOSS_CK='test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm'; // 토스 문서에 공개된 시험용 클라이언트 키
+const PRO_PRICE=9900, PLKEY='sanggwon-note.plan', ORDKEY='sanggwon-note.payorder', CUSTKEY='sanggwon-note.custkey';
+let planInfo=(()=>{try{const o=JSON.parse(localStorage.getItem(PLKEY)||'{}');return {pro:!!o.pro,until:/^\d{4}-\d\d-\d\d$/.test(o.until||'')?o.until:''}}catch(e){return {pro:false,until:''}}})();
+let tossW=null;
+function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function isPro(){return !!planInfo.until&&planInfo.until>=todayStr()}
+function setPlan(p){
+  if(!p||typeof p!=='object')return;
+  planInfo={pro:!!p.pro,until:/^\d{4}-\d\d-\d\d$/.test(p.until||'')?p.until:''};
+  try{localStorage.setItem(PLKEY,JSON.stringify(planInfo))}catch(e){}
+}
+function planRender(){
+  const pro=isPro();
+  $('#planStat').textContent=pro?'프로 이용 중 · '+planInfo.until+'까지 (시험 결제)':'';
+  $('#planStat').hidden=!pro;
+  $('#planProBtn').textContent=pro?'31일 더 연장하기 (시험 결제)':'프로 시험 결제하기';
+  $('#planProBtn').hidden=false; $('#payBox').hidden=true; tossW=null; $('#pay-method').innerHTML='';
+}
+function loadToss(){
+  return new Promise((ok,ng)=>{
+    if(window.TossPayments)return ok();
+    const s=document.createElement('script');s.src='https://js.tosspayments.com/v2/standard';
+    s.onload=()=>ok();s.onerror=()=>ng(new Error('load'));document.head.appendChild(s);
+  });
+}
+async function payStart(){
+  if(HOSTED){toast('결제는 설치형 앱에서만 열 수 있어요');return}
+  if(!sync.url||!sync.token){toast('먼저 구글 시트 연결이 필요해요 (더보기 → 시트 연결)');return}
+  if(!navigator.onLine){toast('인터넷에 연결된 뒤 다시 눌러 주세요');return}
+  const b=$('#planProBtn');b.disabled=true;b.textContent='결제창 여는 중…';
+  try{
+    await loadToss();
+    let ck='';try{ck=localStorage.getItem(CUSTKEY)||''}catch(e){}
+    if(!/^[\w-]{10,50}$/.test(ck)){ck='sn-'+(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));try{localStorage.setItem(CUSTKEY,ck)}catch(e){}}
+    tossW=window.TossPayments(TOSS_CK).widgets({customerKey:ck});
+    await tossW.setAmount({currency:'KRW',value:PRO_PRICE});
+    await tossW.renderPaymentMethods({selector:'#pay-method',variantKey:'DEFAULT'});
+    b.hidden=true;$('#payBox').hidden=false;
+  }catch(e){
+    tossW=null;toast('결제창을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요');
+  }finally{b.disabled=false;b.textContent=isPro()?'31일 더 연장하기 (시험 결제)':'프로 시험 결제하기'}
+}
+async function payGo(){
+  if(!tossW){payStart();return}
+  const orderId='sn-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  try{localStorage.setItem(ORDKEY,JSON.stringify({orderId,amount:PRO_PRICE,t:Date.now()}))}catch(e){}
+  const base=location.origin+location.pathname;
+  try{
+    await tossW.requestPayment({orderId,orderName:'상가노트 프로 31일 (시험 결제)',successUrl:base+'?pay=ok',failUrl:base+'?pay=fail'});
+  }catch(e){
+    /* 결제창을 닫았거나 실패하면 여기로 옵니다 */
+    if(e&&e.code==='USER_CANCEL')toast('결제를 취소했어요');
+    else toast('결제를 시작하지 못했어요'+(e&&e.message?': '+String(e.message).slice(0,60):''));
+  }
+}
+/* 토스 결제창에서 돌아왔을 때(주소에 ?pay=ok / ?pay=fail) */
+async function payReturn(){
+  const q=new URLSearchParams(location.search), st=q.get('pay');
+  if(st!=='ok'&&st!=='fail')return;
+  const paymentKey=q.get('paymentKey')||'', orderId=q.get('orderId')||'', amount=Number(q.get('amount')),
+    code=q.get('code')||'', msg=q.get('message')||'';
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(st==='fail'){toast(code==='PAY_PROCESS_CANCELED'?'결제를 취소했어요':'결제에 실패했어요'+(msg?': '+msg.slice(0,60):''));return}
+  let ord={};try{ord=JSON.parse(localStorage.getItem(ORDKEY)||'{}')}catch(e){}
+  if(!paymentKey||ord.orderId!==orderId||ord.amount!==amount||amount!==PRO_PRICE){toast('결제 정보가 맞지 않아 처리하지 않았어요');return}
+  if(!sync.url||!sync.token||HOSTED){toast('시트 연결이 없어 결제를 확인하지 못했어요');return}
+  toast('결제 확인 중이에요…');
+  try{
+    const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:sync.token,action:'payConfirm',paymentKey,orderId,amount})});
+    if(!res.ok)throw new Error('서버 응답 '+res.status);
+    const j=await res.json();
+    if(!j.ok)throw new Error(j.error==='bad-action'?'시트 쪽 코드를 새 버전으로 올려야 해요':(j.error==='auth'?'비밀번호(토큰)가 달라요':(j.error||'알 수 없는 오류')));
+    try{localStorage.removeItem(ORDKEY)}catch(e){}
+    setPlan(j.plan);planRender();$('#planDlg').showModal();
+    toast('프로 시험 결제가 완료됐어요 ('+planInfo.until+'까지)');
+  }catch(e){toast('결제 확인에 실패했어요: '+e.message)}
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&sync.url&&sync.token&&Date.now()-sync.last>60000) doSync(false);
@@ -1175,9 +1259,10 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
-    case 'planOpen':$('#menuDlg').close();$('#planDlg').showModal();break;
+    case 'planOpen':$('#menuDlg').close();planRender();$('#planDlg').showModal();break;
     case 'planClose':$('#planDlg').close();break;
-    case 'planPro':toast('정식 출시 전이라 아직 결제할 수 없어요. 출시되면 안내해 드릴게요');break;
+    case 'planPro':payStart();break;
+    case 'payGo':payGo();break;
     case 'pvOut':pzZoom(pz.s/1.5,0,0);break;
     case 'pvIn':pzZoom(pz.s*1.5,0,0);break;
     case 'pvClose':$('#photoDlg').close();break;
@@ -1363,7 +1448,7 @@ async function notifToggle_(){
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
-load();cleanSamples();render();
+load();cleanSamples();render();payReturn();
 if(sync.url&&sync.token) doSync(false);
 if(!storageOk) toast('이 브라우저에서는 저장이 제한돼요. 백업을 자주 받아 두세요.');
 </script>
