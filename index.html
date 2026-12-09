@@ -324,7 +324,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.23</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.24</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -439,7 +439,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.23 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.24 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -620,6 +620,7 @@ function clean(o){
     photos:(Array.isArray(o.photos)?o.photos:[]).filter(p=>typeof p==='string'&&p.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)).slice(0,3),
     grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
     logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
+    check:cleanChk(o.check),
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
     _dirty:o._dirty===true, _synced:o._synced===true
   };
@@ -1106,6 +1107,7 @@ document.addEventListener('change',async e=>{
   }
 });
 const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 있는 사진 */
+const xchk=new Set(); /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
 function applyServer(list,sent){
   const srv=new Map();
   list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id))srv.set(n.id,n)});
@@ -1117,6 +1119,7 @@ function applyServer(list,sent){
       const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
       if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
       else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;
+        if(!n.check&&l.check){n.check=l.check;if(Object.keys(l.check.items).length||l.check.note)xchk.add(n.id)} /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
         if(!n.photos.length&&l.photos&&l.photos.length&&l.updated>=n.updated){n.photos=l.photos;xmig.add(n.id)}
         next.push(n)}
     }else if(l._synced&&!l._dirty&&!isSample(l)){
@@ -1149,6 +1152,8 @@ async function doSync(manual){
     applyServer(Array.isArray(j.shops)?j.shops:[],sent);
     if(j.plan)setPlan(j.plan);
     if(j.v>=2&&xmig.size){let any=false;shops.forEach(s=>{if(xmig.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xmig.clear();if(any)syncAgain=true}
+    if(j.v>=3&&xchk.size){let any=false;shops.forEach(s=>{if(xchk.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xchk.clear();if(any)syncAgain=true}
+    else xchk.clear();
     sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
     sync.last=Date.now();saveSync();save();
     syncState='ok';syncMsg='';
@@ -1186,8 +1191,29 @@ const CHK=[
 ];
 const CHK_ALL=CHK.flatMap(g=>g[1].map(x=>x[0]));
 let chkId=null;
-function chkLoad(id){try{const o=(JSON.parse(localStorage.getItem(CHK_KEY)||'{}')||{})[id]||{};return {items:(o.items&&typeof o.items==='object')?o.items:{},note:typeof o.note==='string'?o.note:''}}catch(e){return {items:{},note:''}}}
-function chkSave(id,v){try{const a=JSON.parse(localStorage.getItem(CHK_KEY)||'{}')||{};a[id]=v;localStorage.setItem(CHK_KEY,JSON.stringify(a))}catch(e){}}
+/* 점검표는 상가 데이터(s.check)에 들어 있어서 시트(점검표 탭)와 동기화됩니다. */
+function cleanChk(c){ /* 비어 있어도 객체로 두면 "다 지웠다"는 뜻이라 시트에서도 지워집니다 */
+  if(!c||typeof c!=='object')return null;
+  const items={};
+  CHK_ALL.forEach(k=>{const n=Number(c.items&&c.items[k]);if(n===1||n===2)items[k]=n});
+  return {items,note:typeof c.note==='string'?c.note.slice(0,1000):''};
+}
+function chkLoad(id){const s=shops.find(x=>x.id===id), c=s&&s.check;return {items:c?{...c.items}:{},note:c?c.note:''}}
+let chkT=null;
+function chkSave(id,v){
+  const s=shops.find(x=>x.id===id); if(!s)return;
+  s.check=cleanChk(v); s.updated=Date.now(); s._dirty=true;
+  clearTimeout(chkT); chkT=setTimeout(()=>{save();saveSync();scheduleSync()},400);
+}
+/* 예전(v0.24) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
+function chkMigrate(){
+  let old;try{old=JSON.parse(localStorage.getItem(CHK_KEY)||'null')}catch(e){return}
+  if(!old||typeof old!=='object'){return}
+  let any=false;
+  shops.forEach(s=>{if(!s.check&&old[s.id]){const c=cleanChk(old[s.id]);if(c){s.check=c;s.updated=Date.now();s._dirty=true;any=true}}});
+  try{localStorage.removeItem(CHK_KEY)}catch(e){}
+  if(any){save();saveSync();scheduleSync()}
+}
 function chkSumTxt(id){
   const v=chkLoad(id), n=k=>CHK_ALL.filter(x=>v.items[x]===k).length, ok=n(1), bad=n(2), left=CHK_ALL.length-ok-bad;
   if(!ok&&!bad&&!v.note) return '방문하면서 항목별로 좋음·문제를 체크해 보세요. (전체 '+CHK_ALL.length+'개)';
@@ -1657,7 +1683,7 @@ async function notifToggle_(){
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
-load();cleanSamples();render();payReturn();
+load();cleanSamples();chkMigrate();render();payReturn();
 if(sync.url&&sync.token) doSync(false);
 if(!storageOk) toast('이 브라우저에서는 저장이 제한돼요. 백업을 자주 받아 두세요.');
 </script>
