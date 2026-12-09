@@ -224,6 +224,18 @@ body{-webkit-tap-highlight-color:transparent}
 .istep b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand,#0f6b5c);color:#fff;font-size:13px;display:grid;place-items:center}
 .istep span{flex:1;font-size:14px}
 .inote{background:#fff7e0;border:1px solid #ecd9a0;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.tabbar{display:none}
+@media(max-width:899px){
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:4px 0;font:inherit;font-size:11.5px;color:#8a929d;position:relative;cursor:pointer}
+  .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button.on{color:var(--accent,#0f6b5c);font-weight:700}
+  .tabbar button em{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;padding:0 4px}
+  .tabbar button em[hidden]{display:none}
+  .list-col{padding-bottom:150px}
+  .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .toast{bottom:150px}
+}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
 .toast[hidden]{display:none}
 </style>
@@ -233,7 +245,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.6</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.7</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -256,6 +268,12 @@ body{-webkit-tap-highlight-color:transparent}
 </div>
 <button class="btn primary fab" data-act="new">＋ 상가 등록</button>
 
+<nav class="tabbar" id="tabbar" aria-label="하단 메뉴">
+  <button data-act="tabHome" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>홈</button>
+  <button data-act="tabTodo" data-tab="todo"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>챙기기<em id="tabBadge" hidden></em></button>
+  <button data-act="statsOpen" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>실적</button>
+  <button data-act="menu" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>더보기</button>
+</nav>
 <dialog id="formDlg" aria-labelledby="formTitle">
   <form id="form" novalidate>
     <div class="fhead"><h2 id="formTitle">상가 등록</h2></div>
@@ -326,7 +344,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.6 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.7 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
@@ -604,7 +622,12 @@ function renderDetail(){
     <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
   </div>`;
 }
-function render(){renderTodo();renderChips();renderList();renderDetail();updateChip()}
+function updateTabs(){
+  const n=todoShops().length, b=$('#tabBadge');
+  if(b){b.hidden=!n;b.textContent=n}
+  document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(ui.todo?'todo':'home')));
+}
+function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs()}
 
 /* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
 function openDetail(id){
@@ -911,6 +934,8 @@ document.addEventListener('click',e=>{
     case 'edit':if(cur)openForm(cur.id);break;
     case 'stage':ui.stage=v;render();break;
     case 'todo':ui.todo=!ui.todo;render();break;
+    case 'tabHome':ui.todo=false;ui.stage='전체';ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
+    case 'tabTodo':if(!todoShops().length){toast('7일 안에 챙길 상담이 없어요');break}ui.todo=true;ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
     case 'reset':ui.q='';ui.stage='전체';ui.todo=false;$('#q').value='';render();break;
     case 'setStage':if(cur){changeStage(cur,v);cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'setGrade':if(cur){cur.grade=v;cur.updated=Date.now();cur._dirty=true;commit();render()}break;
