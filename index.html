@@ -237,7 +237,8 @@ body{-webkit-tap-highlight-color:transparent}
 dialog.pview{border:0;padding:0;background:#000;width:100vw;max-width:100vw;height:100vh;max-height:100vh;margin:0}
 dialog.pview::backdrop{background:#000}
 dialog.pview .pvwrap{display:flex;flex-direction:column;height:100%}
-dialog.pview img{flex:1;min-height:0;width:100%;object-fit:contain}
+dialog.pview .pvbox{flex:1;min-height:0;overflow:hidden;touch-action:none;display:flex}
+dialog.pview img{width:100%;height:100%;object-fit:contain;transform-origin:center center;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
 dialog.pview .pvbar{display:flex;gap:10px;align-items:center;justify-content:center;padding:12px;color:#fff}
 dialog.pview .pvbar .btn{min-width:64px;color:#1c2430;background:#fff}
 dialog.pview .pvbar .btn[hidden]{display:none}
@@ -287,7 +288,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.13</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.14</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -402,7 +403,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.13 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.14 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -427,8 +428,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
 </dialog>
-<dialog id="photoDlg" class="pview" aria-label="사진 크게 보기"><div class="pvwrap"><img id="pvImg" alt="">
-  <div class="pvbar"><button class="btn" data-act="pvPrev">◀</button><span id="pvNo"></span><button class="btn" data-act="pvNext">▶</button><button class="btn" data-act="pvClose">닫기</button></div></div></dialog>
+<dialog id="photoDlg" class="pview" aria-label="사진 크게 보기"><div class="pvwrap"><div class="pvbox" id="pvBox"><img id="pvImg" alt="" draggable="false"></div>
+  <div class="pvbar"><button class="btn" data-act="pvPrev">◀</button><span id="pvNo"></span><button class="btn" data-act="pvNext">▶</button>
+    <button class="btn" data-act="pvOut" aria-label="축소">−</button><button class="btn" data-act="pvIn" aria-label="확대">＋</button><button class="btn" data-act="pvClose">닫기</button></div></div></dialog>
 <dialog id="privDlg" class="menu" aria-label="개인정보·이용 안내">
   <div class="fhead"><h2>개인정보·이용 안내</h2></div>
   <div class="fbody" style="font-size:14px;line-height:1.6">
@@ -749,7 +751,45 @@ function showFormPhotos(){
   $('#f-xadd').hidden=formPhotos.length>=3;
 }
 let pv={list:[],i:0};
-function pvShow(){const im=$('#pvImg');im.src=pv.list[pv.i];$('#pvNo').textContent=(pv.i+1)+' / '+pv.list.length;
+/* 사진 확대·축소: 두 손가락 벌리기/모으기, 끌어서 이동, 두 번 탭, −/＋ 버튼, 마우스 휠 */
+let pz={s:1,x:0,y:0};
+function pzApply(){const b=$('#pvBox'),r=b.getBoundingClientRect();
+  const mx=Math.max(0,(pz.s-1)*r.width/2),my=Math.max(0,(pz.s-1)*r.height/2);
+  pz.x=Math.max(-mx,Math.min(mx,pz.x));pz.y=Math.max(-my,Math.min(my,pz.y));
+  $('#pvImg').style.transform=`translate(${pz.x}px,${pz.y}px) scale(${pz.s})`}
+function pzZoom(s2,fx,fy){s2=Math.max(1,Math.min(5,s2));
+  pz.x=fx-(fx-pz.x)*(s2/pz.s);pz.y=fy-(fy-pz.y)*(s2/pz.s);pz.s=s2;
+  if(s2<=1.001){pz={s:1,x:0,y:0}}pzApply()}
+(function(){
+  const box=$('#pvBox'),pts=new Map();let pd=0,lastTap=0,moved=false,multi=false,downT=0;
+  const rel=(x,y)=>{const r=box.getBoundingClientRect();return [x-r.left-r.width/2,y-r.top-r.height/2]};
+  box.addEventListener('pointerdown',e=>{
+    try{box.setPointerCapture(e.pointerId)}catch(_){}
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){moved=false;multi=false;downT=Date.now()}
+    if(pts.size>=2){multi=true;const [a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}
+  });
+  box.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)) return;
+    const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(Math.hypot(e.clientX-prev[0],e.clientY-prev[1])>0&&pts.size===1&&Math.abs(e.clientX-prev[0])+Math.abs(e.clientY-prev[1])>2) moved=true;
+    if(pts.size===2){
+      const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(pd>0){const [fx,fy]=rel((a[0]+b[0])/2,(a[1]+b[1])/2);pzZoom(pz.s*d/pd,fx,fy)}
+      pd=d;
+    }else if(pts.size===1&&pz.s>1){pz.x+=e.clientX-prev[0];pz.y+=e.clientY-prev[1];pzApply()}
+  });
+  const up=e=>{
+    const wasSingle=pts.size===1;pts.delete(e.pointerId);pd=0;
+    if(e.type==='pointerup'&&wasSingle&&!multi&&!moved&&Date.now()-downT<300){
+      const t=Date.now();
+      if(t-lastTap<350){const [fx,fy]=rel(e.clientX,e.clientY);pzZoom(pz.s>1.05?1:2.5,fx,fy);lastTap=0}else lastTap=t;
+    }
+  };
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',e=>{e.preventDefault();const [fx,fy]=rel(e.clientX,e.clientY);pzZoom(pz.s*(e.deltaY<0?1.2:1/1.2),fx,fy)},{passive:false});
+})();
+function pvShow(){pz={s:1,x:0,y:0};pzApply();const im=$('#pvImg');im.src=pv.list[pv.i];$('#pvNo').textContent=(pv.i+1)+' / '+pv.list.length;
   document.querySelectorAll('#photoDlg [data-act="pvPrev"],#photoDlg [data-act="pvNext"]').forEach(b=>b.hidden=pv.list.length<2)}
 function pvOpen(s,i){pv={list:allPhotos(s),i:Math.max(0,i||0)};if(!pv.list.length)return;pvShow();$('#photoDlg').showModal()}
 let formPhoto='';
@@ -1110,6 +1150,8 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'pvOut':pzZoom(pz.s/1.5,0,0);break;
+    case 'pvIn':pzZoom(pz.s*1.5,0,0);break;
     case 'pvClose':$('#photoDlg').close();break;
     case 'notifToggle':notifToggle();break;
     case 'mapOpen':openMap();break;
