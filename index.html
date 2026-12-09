@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.29</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.30</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,9 +438,10 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.29 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.30 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
+    <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
@@ -476,6 +477,12 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2 id="calcTitle">예상 수익 계산</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
   <div class="fbody" id="calcBody"></div>
   <div class="ffoot"><button class="btn primary" data-act="calcClose">닫기</button></div>
+</dialog>
+<dialog id="feeDlg" class="menu sheet" aria-label="중개보수 계산">
+  <div class="grab" id="feeGrab" aria-hidden="true"><i></i></div>
+  <div class="fhead"><h2>중개보수 계산</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
+  <div class="fbody" id="feeBody"></div>
+  <div class="ffoot"><button class="btn primary" data-act="feeClose">닫기</button></div>
 </dialog>
 <dialog id="cmpDlg" class="menu sheet" aria-label="상가 비교">
   <div class="grab" id="cmpGrab" aria-hidden="true"><i></i></div>
@@ -768,10 +775,6 @@ function renderDetail(){
 
     <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
       <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
-
-    <div class="sec"><h3>중개보수 계산</h3>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><label for="fee-rate" class="unit" style="margin:0">협의 요율(%)</label><input id="fee-rate" type="number" inputmode="decimal" min="0" max="0.9" step="0.05" value="${esc(feeRate())}" style="width:90px"></div>
-      <div id="feeOut">${feeHtml(s)}</div></div>
 
     <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
       <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
@@ -1242,7 +1245,7 @@ function chkSave(id,v){
   s.check=cleanChk(v); s.updated=Date.now(); s._dirty=true;
   clearTimeout(chkT); chkT=setTimeout(()=>{save();saveSync();scheduleSync()},400);
 }
-/* 예전(v0.29) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
+/* 예전(v0.30) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
 function chkMigrate(){
   let old;try{old=JSON.parse(localStorage.getItem(CHK_KEY)||'null')}catch(e){return}
   if(!old||typeof old!=='object'){return}
@@ -1288,21 +1291,37 @@ async function shareShop(s){
   try{await navigator.clipboard.writeText(text);toast('요약을 복사했어요. 카톡·문자에 붙여 넣으세요')}
   catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'요약을 복사했어요. 카톡·문자에 붙여 넣으세요':'복사하지 못했어요')}
 }
-/* ── 중개보수(상가 임대차): 거래금액 = 보증금 + 월세×100 (합계 5천만원 미만이면 월세×70), 상한요율 0.9% ── */
-const FEEKEY='sanggwon-note.feeRate';
-const feeRate=()=>{const r=parseFloat(localStorage.getItem(FEEKEY));return isFinite(r)&&r>=0&&r<=0.9?String(r):'0.9'};
-function feeHtml(s){
-  if(!isNum(s.deposit)||!isNum(s.rent)) return '<span class="muted">보증금과 월세를 입력하면 계산해요.</span>';
-  let base=s.deposit+s.rent*100, mul=100;
-  if(base<5000){base=s.deposit+s.rent*70;mul=70}
-  const r=Math.min(0.9,Math.max(0,parseFloat(feeRate())||0)), fee=base*r/100, cap=base*0.9/100;
+/* ── 중개보수 계산(더보기): 상가 임대차 거래금액 = 보증금 + 월세×100 (합계 5천만원 미만이면 월세×70), 상한요율 0.9%. 금액 단위: 만원 ── */
+const FEEKEY='sanggwon-note.fee';
+function feeLoad(){try{const o=JSON.parse(localStorage.getItem(FEEKEY)||'{}')||{};return {dep:o.dep===undefined?'':String(o.dep),rent:o.rent===undefined?'':String(o.rent),rate:o.rate===undefined?'0.9':String(o.rate)}}catch(e){return {dep:'',rent:'',rate:'0.9'}}}
+function feeSave(v){try{localStorage.setItem(FEEKEY,JSON.stringify(v))}catch(e){}}
+function feeHtml(dep,rent,rate){
+  if(!isFinite(dep)||dep<0||!isFinite(rent)||rent<0) return '<div style="background:#fdf3dc;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5"><b>보증금과 월세를 넣으면 바로 계산돼요.</b></div>';
+  let base=dep+rent*100, mul=100;
+  if(base<5000){base=dep+rent*70;mul=70}
+  const r=Math.min(0.9,Math.max(0,isFinite(rate)?rate:0.9)), fee=base*r/100, cap=base*0.9/100;
   return `<div class="rows">
     <div class="rw"><i>거래금액</i><span>${won(Math.round(base))} <span class="muted">(보증금 + 월세×${mul})</span></span></div>
     <div class="rw"><i>상한 (0.9%)</i><span>${won(Math.round(cap))}</span></div>
-    <div class="rw"><i>${r}% 적용</i><span><b>${won(Math.round(fee))}</b> <span class="muted">· 부가세 10% 포함 ${won(Math.round(fee*1.1))}</span></span></div>
-  </div><p class="unit" style="margin:6px 0 0;font-size:12px">상가 임대차 중개보수는 거래금액의 0.9% 이내에서 협의해요. 부가세는 중개사가 과세사업자인 경우에 붙고, 권리금은 이 계산에 넣지 않았어요. 참고용이니 실제 금액은 중개사와 확인하세요.</p>`;
+    <div class="rw"><i>${r}% 적용</i><span><b>${won(Math.round(fee))}</b></span></div>
+    <div class="rw"><i>부가세 포함</i><span>${won(Math.round(fee*1.1))} <span class="muted">(10%)</span></span></div>
+  </div>`;
 }
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='fee-rate'){const v=parseFloat(e.target.value);try{localStorage.setItem(FEEKEY,isFinite(v)&&v>=0&&v<=0.9?String(v):'0.9')}catch(_){}const s=shops.find(x=>x.id===ui.sel),o=$('#feeOut');if(s&&o)o.innerHTML=feeHtml(s)}});
+function feeRun(){const n=k=>{const e=$('#fee-'+k);return e&&e.value!==''?Number(e.value):NaN};const o=$('#feeOut');if(!o)return;o.innerHTML=feeHtml(n('dep'),n('rent'),n('rate'));feeSave({dep:$('#fee-dep').value,rent:$('#fee-rent').value,rate:$('#fee-rate').value||'0.9'})}
+function feeOpen(){
+  const v=feeLoad();
+  const f=(k,lb,ph,x)=>`<div class="fld"><label for="fee-${k}">${lb}</label><input id="fee-${k}" type="number" inputmode="decimal" min="0" step="${x||'any'}" placeholder="${ph}" value="${esc(v[k])}"></div>`;
+  $('#feeBody').innerHTML=`<div class="fld"><label for="fee-pick">저장한 상가에서 가져오기</label><select id="fee-pick"><option value="">직접 입력</option>${shops.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></div>
+    <p class="unit" style="margin:0;font-size:13px">단위는 <b>만원</b>이에요.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${f('dep','보증금 <span class="unit">(만원)</span>','예: 5000')}${f('rent','월세 <span class="unit">(만원)</span>','예: 300')}</div>
+    ${f('rate','협의 요율 <span class="unit">(%, 최대 0.9)</span>','0.9','0.05')}
+    <div id="feeOut"></div>
+    <p class="unit" style="margin:0;font-size:12px">상가 임대차 중개보수는 거래금액의 0.9% 이내에서 협의해요. 부가세는 중개사가 과세사업자인 경우에 붙고, 권리금은 이 계산에 넣지 않았어요. 참고용이니 실제 금액은 중개사와 확인하세요.</p>`;
+  feeRun();
+  const d=$('#feeDlg'); d.style.setProperty('--sh','62dvh'); if(!d.open)d.show();
+}
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='fee-dep'||id==='fee-rent'||id==='fee-rate')feeRun()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fee-pick'){const s=shops.find(x=>x.id===e.target.value);if(s){$('#fee-dep').value=isNum(s.deposit)?s.deposit:'';$('#fee-rent').value=isNum(s.rent)?s.rent:'';feeRun()}}});
 function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId){const v=chkLoad(chkId);v.note=e.target.value.slice(0,1000);chkSave(chkId,v);chkSumUpdate()}});
 /* ── 예상 수익 계산기 (입력값은 이 기기에만 저장하고 시트로 보내지 않습니다. 금액 단위: 만원) ── */
@@ -1375,6 +1394,7 @@ function sheetDrag(dlg,grab){
   [grab,dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
 }
 sheetDrag($('#calcDlg'),$('#calcGrab'));
+sheetDrag($('#feeDlg'),$('#feeGrab'));
 sheetDrag($('#chkDlg'),$('#chkGrab'));
 sheetDrag($('#cmpDlg'),$('#cmpGrab'));
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
@@ -1566,6 +1586,8 @@ document.addEventListener('click',e=>{
     case 'chkClose':$('#chkDlg').close();break;
     case 'calcOpen':calcOpen(id);break;
     case 'calcClose':$('#calcDlg').close();break;
+    case 'feeOpen':$('#menuDlg').close();feeOpen();break;
+    case 'feeClose':$('#feeDlg').close();break;
     case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').style.setProperty('--sh','72dvh');if(!$('#cmpDlg').open)$('#cmpDlg').show();break;
     case 'cmpToggle':{const i=cmp.ids.indexOf(id);if(i>=0)cmp.ids.splice(i,1);else if(cmp.ids.length>=3){toast('최대 3곳까지 비교할 수 있어요');break}else cmp.ids.push(id);cmpRender();break}
     case 'cmpGo':if(cmp.ids.length>=2){cmp.view='result';cmpRender()}break;
