@@ -265,7 +265,7 @@ body{-webkit-tap-highlight-color:transparent}
   .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
   .toast{bottom:150px}
 }
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
+.toast{position:fixed;left:50%;top:auto;right:auto;bottom:90px;margin:0;border:0;overflow:visible;width:max-content;height:auto;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
 .toast[hidden]{display:none}
 </style>
 </head>
@@ -274,7 +274,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.11</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.12</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -385,7 +385,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.11 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.12 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -439,7 +439,7 @@ body{-webkit-tap-highlight-color:transparent}
     <button class="btn primary" data-act="syncSave">저장·동기화</button>
   </div>
 </dialog>
-<div class="toast" id="toast" hidden role="status"></div>
+<div class="toast" id="toast" popover="manual" hidden role="status"></div>
 
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -1017,7 +1017,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 let tt;
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+/* 안내 문구는 popover(맨 위 층)로 띄워 더보기 같은 창 위에서도 보이게 함 */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;
+  try{t.hidePopover()}catch(e){} try{t.showPopover()}catch(e){}
+  clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;try{t.hidePopover()}catch(e){}},m.length>30?4500:2600)}
 
 /* ── 이벤트 ── */
 document.addEventListener('click',e=>{
@@ -1221,6 +1224,9 @@ function notifState(){
 }
 function updateNotifBtn(){const s=$('#notifSmall');if(s)s.textContent=notifState().txt}
 async function notifToggle(){
+  try{await notifToggle_()}catch(e){const s=$('#notifSmall');const m='알림을 켜지 못했어요: '+(e&&e.message?e.message:e);if(s)s.textContent=m;toast(m)}
+}
+async function notifToggle_(){
   const st=notifState();
   if(!notifSupported()||Notification.permission==='denied'){toast(st.txt);return}
   const reg=await navigator.serviceWorker.getRegistration();
