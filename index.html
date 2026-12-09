@@ -228,6 +228,19 @@ body{-webkit-tap-highlight-color:transparent}
 .crow{display:flex;gap:12px;padding:14px}
 .card .ph{display:block;width:100%;height:150px;object-fit:cover;background:#e9ecef}
 .dphoto{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 12px;background:#e9ecef}
+.gal{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;padding-bottom:2px}
+.gal img{width:92px;height:68px;object-fit:cover;border-radius:10px;flex:none;cursor:pointer;background:#e9ecef}
+.xph{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.xph .x{position:relative}
+.xph .x img{width:72px;height:54px;object-fit:cover;border-radius:10px;display:block;background:#eee}
+.xph .x button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#1c2430;color:#fff;font-size:13px;line-height:1;cursor:pointer}
+dialog.pview{border:0;padding:0;background:#000;width:100vw;max-width:100vw;height:100vh;max-height:100vh;margin:0}
+dialog.pview::backdrop{background:#000}
+dialog.pview .pvwrap{display:flex;flex-direction:column;height:100%}
+dialog.pview img{flex:1;min-height:0;width:100%;object-fit:contain}
+dialog.pview .pvbar{display:flex;gap:10px;align-items:center;justify-content:center;padding:12px;color:#fff}
+dialog.pview .pvbar .btn{min-width:64px;color:#1c2430;background:#fff}
+dialog.pview .pvbar .btn[hidden]{display:none}
 .phbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .phbox img{width:96px;height:72px;object-fit:cover;border-radius:10px;background:#eee}
 .phbox img[hidden],.phbox button[hidden]{display:none}
@@ -274,7 +287,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.12</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.13</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -345,6 +358,10 @@ body{-webkit-tap-highlight-color:transparent}
           <button type="button" class="btn" data-act="photoPick">사진 찍기·고르기</button>
           <button type="button" class="btn" id="f-phdel" data-act="photoDel" hidden>지우기</button></div>
         <input id="f-phfile" type="file" accept="image/*" hidden></div>
+      <div class="fld"><label>추가 사진 (최대 3장)</label>
+        <div class="xph" id="f-xph"></div>
+        <button type="button" class="btn" id="f-xadd" data-act="photoPick2">사진 추가</button>
+        <input id="f-phfile2" type="file" accept="image/*" hidden></div>
       <div class="fld"><label for="f-memo">메모</label><textarea id="f-memo" maxlength="2000" placeholder="입지 느낌, 유동인구, 특이사항 등"></textarea></div>
       <div class="err" id="f-err" role="alert"></div>
     </div>
@@ -385,7 +402,7 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.12 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.13 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
@@ -410,6 +427,8 @@ body{-webkit-tap-highlight-color:transparent}
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
 </dialog>
+<dialog id="photoDlg" class="pview" aria-label="사진 크게 보기"><div class="pvwrap"><img id="pvImg" alt="">
+  <div class="pvbar"><button class="btn" data-act="pvPrev">◀</button><span id="pvNo"></span><button class="btn" data-act="pvNext">▶</button><button class="btn" data-act="pvClose">닫기</button></div></div></dialog>
 <dialog id="privDlg" class="menu" aria-label="개인정보·이용 안내">
   <div class="fhead"><h2>개인정보·이용 안내</h2></div>
   <div class="fbody" style="font-size:14px;line-height:1.6">
@@ -519,6 +538,7 @@ function clean(o){
     deposit:numOrNull(o.deposit), rent:numOrNull(o.rent), premium:numOrNull(o.premium),
     contact:str(o.contact,40), phone:str(o.phone,20), memo:str(o.memo,2000),
     photo:(typeof o.photo==='string'&&o.photo.length<=60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.photo))?o.photo:'',
+    photos:(Array.isArray(o.photos)?o.photos:[]).filter(p=>typeof p==='string'&&p.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)).slice(0,3),
     grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
     logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
@@ -654,7 +674,7 @@ function renderDetail(){
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
       <button class="btn" data-act="edit">수정</button></div>
-    ${s.photo?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${s.photo}">`:''}
+    ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
 
@@ -723,16 +743,26 @@ const F=id=>$('#f-'+id);
 let editId=null;
 function hint(k){const v=numOrNull(F(k).value);$('#h-'+k).textContent=v===null?'':(v===0&&k==='premium'?'무권리':'= '+won(v))}
 /* 대표 사진: 폰 카메라·갤러리 사진을 작게 줄여(약 40KB 이하) 상가와 함께 저장·동기화합니다. */
+let formPhotos=[];
+function showFormPhotos(){
+  $('#f-xph').innerHTML=formPhotos.map((p,i)=>`<div class="x"><img alt="추가 사진 ${i+1}" src="${p}"><button type="button" data-act="photoDel2" data-v="${i}" aria-label="사진 지우기">✕</button></div>`).join('');
+  $('#f-xadd').hidden=formPhotos.length>=3;
+}
+let pv={list:[],i:0};
+function pvShow(){const im=$('#pvImg');im.src=pv.list[pv.i];$('#pvNo').textContent=(pv.i+1)+' / '+pv.list.length;
+  document.querySelectorAll('#photoDlg [data-act="pvPrev"],#photoDlg [data-act="pvNext"]').forEach(b=>b.hidden=pv.list.length<2)}
+function pvOpen(s,i){pv={list:allPhotos(s),i:Math.max(0,i||0)};if(!pv.list.length)return;pvShow();$('#photoDlg').showModal()}
 let formPhoto='';
 function showFormPhoto(){const im=$('#f-phimg');im.hidden=!formPhoto;if(formPhoto)im.src=formPhoto;$('#f-phdel').hidden=!formPhoto}
-async function shrinkPhoto(file){
+const allPhotos=s=>[s.photo,...(s.photos||[])].filter(Boolean);
+async function shrinkPhoto(file,max=480,lim=45000){
   const url=URL.createObjectURL(file);
   try{
     const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
     let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw 0;
-    const k=Math.min(1,480/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+    const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
-    for(const q of [.72,.6,.5,.4,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=45000)return d}
+    for(const q of [.72,.6,.5,.4,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=lim)return d}
     return '';
   }finally{URL.revokeObjectURL(url)}
 }
@@ -749,7 +779,7 @@ function openForm(id){
   F('grade').value=v('grade','-');F('stage').value=v('stage',ui.stage!=='전체'&&STAGES.includes(ui.stage)?ui.stage:STAGES[0]);
   F('contact').value=v('contact');F('phone').value=v('phone');F('memo').value=v('memo');
   ['deposit','rent','premium'].forEach(hint);
-  formPhoto=v('photo');showFormPhoto();
+  formPhoto=v('photo');showFormPhoto();formPhotos=s&&s.photos?s.photos.slice():[];showFormPhotos();
   $('#formDlg').showModal();
   F('name').focus();
 }
@@ -766,7 +796,7 @@ function submitForm(e){
     id:old?old.id:uid(),name,addr,floor:F('floor').value,pyeong:F('pyeong').value,
     deposit:F('deposit').value,rent:F('rent').value,premium:F('premium').value,
     contact:F('contact').value,phone:F('phone').value,memo:F('memo').value,
-    photo:formPhoto,grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
+    photo:formPhoto,photos:formPhotos,grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
   });
   if(old&&old.stage!==rec.stage){rec.logs.push(stageLog(old.stage,rec.stage));sortLogs(rec.logs)}
   rec._dirty=true; rec._synced=!!(old&&old._synced);
@@ -939,12 +969,20 @@ function scheduleSync(){
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),2500);
 }
 document.addEventListener('change',async e=>{
+  if(e.target&&e.target.id==='f-phfile2'){
+    const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    if(formPhotos.length>=3){toast('추가 사진은 3장까지예요');return}
+    try{const d=await shrinkPhoto(f,400,32000);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhotos.push(d);showFormPhotos()}
+    catch(err){toast('사진을 읽지 못했어요')}
+    return;
+  }
   if(e.target&&e.target.id==='f-phfile'){
     const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
     try{const d=await shrinkPhoto(f);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhoto=d;showFormPhoto()}
     catch(err){toast('사진을 읽지 못했어요')}
   }
 });
+const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 있는 사진 */
 function applyServer(list,sent){
   const srv=new Map();
   list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id))srv.set(n.id,n)});
@@ -955,7 +993,9 @@ function applyServer(list,sent){
       srv.delete(l.id);
       const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
       if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
-      else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;next.push(n)}
+      else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;
+        if(!n.photos.length&&l.photos&&l.photos.length&&l.updated>=n.updated){n.photos=l.photos;xmig.add(n.id)}
+        next.push(n)}
     }else if(l._synced&&!l._dirty&&!isSample(l)){
       /* 다른 곳에서 삭제된 상가: 이 기기에서도 제거 */
     }else next.push(l);
@@ -984,6 +1024,7 @@ async function doSync(manual){
     }
     if(!j.ok) throw new Error(j.error==='auth'?'auth':(j.error||'알 수 없는 오류'));
     applyServer(Array.isArray(j.shops)?j.shops:[],sent);
+    if(j.v>=2&&xmig.size){let any=false;shops.forEach(s=>{if(xmig.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xmig.clear();if(any)syncAgain=true}
     sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
     sync.last=Date.now();saveSync();save();
     syncState='ok';syncMsg='';
@@ -1064,6 +1105,12 @@ document.addEventListener('click',e=>{
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
     case 'photoPick':$('#f-phfile').click();break;
     case 'photoDel':formPhoto='';showFormPhoto();break;
+    case 'photoPick2':$('#f-phfile2').click();break;
+    case 'photoDel2':formPhotos.splice(+v,1);showFormPhotos();break;
+    case 'pv':if(cur)pvOpen(cur,+v);break;
+    case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
+    case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
+    case 'pvClose':$('#photoDlg').close();break;
     case 'notifToggle':notifToggle();break;
     case 'mapOpen':openMap();break;
     case 'mapClose':closeMap();break;
