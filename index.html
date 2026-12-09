@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.28</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.29</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,7 +438,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.28 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.29 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -768,6 +768,10 @@ function renderDetail(){
 
     <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
       <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
+
+    <div class="sec"><h3>중개보수 계산</h3>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><label for="fee-rate" class="unit" style="margin:0">협의 요율(%)</label><input id="fee-rate" type="number" inputmode="decimal" min="0" max="0.9" step="0.05" value="${esc(feeRate())}" style="width:90px"></div>
+      <div id="feeOut">${feeHtml(s)}</div></div>
 
     <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
       <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
@@ -1238,7 +1242,7 @@ function chkSave(id,v){
   s.check=cleanChk(v); s.updated=Date.now(); s._dirty=true;
   clearTimeout(chkT); chkT=setTimeout(()=>{save();saveSync();scheduleSync()},400);
 }
-/* 예전(v0.28) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
+/* 예전(v0.29) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
 function chkMigrate(){
   let old;try{old=JSON.parse(localStorage.getItem(CHK_KEY)||'null')}catch(e){return}
   if(!old||typeof old!=='object'){return}
@@ -1284,6 +1288,21 @@ async function shareShop(s){
   try{await navigator.clipboard.writeText(text);toast('요약을 복사했어요. 카톡·문자에 붙여 넣으세요')}
   catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'요약을 복사했어요. 카톡·문자에 붙여 넣으세요':'복사하지 못했어요')}
 }
+/* ── 중개보수(상가 임대차): 거래금액 = 보증금 + 월세×100 (합계 5천만원 미만이면 월세×70), 상한요율 0.9% ── */
+const FEEKEY='sanggwon-note.feeRate';
+const feeRate=()=>{const r=parseFloat(localStorage.getItem(FEEKEY));return isFinite(r)&&r>=0&&r<=0.9?String(r):'0.9'};
+function feeHtml(s){
+  if(!isNum(s.deposit)||!isNum(s.rent)) return '<span class="muted">보증금과 월세를 입력하면 계산해요.</span>';
+  let base=s.deposit+s.rent*100, mul=100;
+  if(base<5000){base=s.deposit+s.rent*70;mul=70}
+  const r=Math.min(0.9,Math.max(0,parseFloat(feeRate())||0)), fee=base*r/100, cap=base*0.9/100;
+  return `<div class="rows">
+    <div class="rw"><i>거래금액</i><span>${won(Math.round(base))} <span class="muted">(보증금 + 월세×${mul})</span></span></div>
+    <div class="rw"><i>상한 (0.9%)</i><span>${won(Math.round(cap))}</span></div>
+    <div class="rw"><i>${r}% 적용</i><span><b>${won(Math.round(fee))}</b> <span class="muted">· 부가세 10% 포함 ${won(Math.round(fee*1.1))}</span></span></div>
+  </div><p class="unit" style="margin:6px 0 0;font-size:12px">상가 임대차 중개보수는 거래금액의 0.9% 이내에서 협의해요. 부가세는 중개사가 과세사업자인 경우에 붙고, 권리금은 이 계산에 넣지 않았어요. 참고용이니 실제 금액은 중개사와 확인하세요.</p>`;
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='fee-rate'){const v=parseFloat(e.target.value);try{localStorage.setItem(FEEKEY,isFinite(v)&&v>=0&&v<=0.9?String(v):'0.9')}catch(_){}const s=shops.find(x=>x.id===ui.sel),o=$('#feeOut');if(s&&o)o.innerHTML=feeHtml(s)}});
 function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId){const v=chkLoad(chkId);v.note=e.target.value.slice(0,1000);chkSave(chkId,v);chkSumUpdate()}});
 /* ── 예상 수익 계산기 (입력값은 이 기기에만 저장하고 시트로 보내지 않습니다. 금액 단위: 만원) ── */
