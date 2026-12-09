@@ -307,7 +307,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.19</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.20</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -422,7 +422,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.19 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.20 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -1163,13 +1163,14 @@ function calcOpen(id){
   $('#calcTitle').textContent=s.name;
   $('#calcBody').innerHTML=`<p class="unit" style="margin:0;font-size:13px">단위는 모두 <b>만원</b>이에요. 월세 ${rentTxt(s.rent)} · 보증금 ${won(s.deposit)} · 권리금 ${premiumTxt(s.premium)}는 상가 정보에서 가져왔어요.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      ${f('sales','예상 월매출 <span class="unit">(만원)</span>','3000')}${f('cost','원가율 <span class="unit">(%)</span>','35')}
-      ${f('labor','월 인건비 <span class="unit">(만원)</span>','0')}${f('etc','기타 월 경비 <span class="unit">(만원)</span>','0')}
+      ${f('sales','예상 월매출 <span class="unit">(만원) ★</span>','예: 3000')}${f('cost','원가율 <span class="unit">(%)</span>','예: 35')}
+      ${f('labor','월 인건비 <span class="unit">(만원)</span>','예: 500')}${f('etc','기타 월 경비 <span class="unit">(만원)</span>','예: 100')}
     </div>
-    ${f('fit','인테리어·시설 투자 <span class="unit">(만원)</span>','0')}
+    ${f('fit','인테리어·시설 투자 <span class="unit">(만원)</span>','예: 2000')}
     <div id="calcOut"></div>
     <p class="unit" style="margin:0;font-size:12px">입력한 숫자로 단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장돼요.</p>`;
   calcRun(); $('#calcDlg').showModal();
+  if(!$('#c-sales').value)$('#c-sales').focus();
 }
 function calcRun(){
   const s=shops.find(x=>x.id===calcId); if(!s||!$('#c-sales'))return;
@@ -1189,7 +1190,8 @@ function calcRun(){
     else{const m=Math.ceil(invest/net);pay=m>=12?Math.floor(m/12)+'년'+(m%12?' '+m%12+'개월':''):m+'개월';payNote='(권리금+시설)÷월 순이익'}
   }
   const t=(lb,val,sm,key,neg)=>`<div class="tile${key?' key':''}"><i>${lb}</i><b${neg?' style="color:var(--danger)"':''}>${val}</b>${sm?`<small>${sm}</small>`:''}</div>`;
-  $('#calcOut').innerHTML=`<div class="tiles">
+  const hint=sales>0?'':`<div style="background:#fdf3dc;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.5"><b>★ 예상 월매출을 먼저 입력해 주세요.</b><br>입력하면 월 순이익·임대료 비율·투자 회수 기간이 바로 계산돼요. 매출을 잘 모르겠다면 아래 <b>손익분기 월매출</b>(적자를 면하는 최소 매출)과 비교해 보세요.</div>`;
+  $('#calcOut').innerHTML=hint+`<div class="tiles">
     ${t('월 순이익',sales>0?sgn(net):'-','매출×(1-원가율)-월세-인건비-경비',true,sales>0&&net<0)}
     ${t('임대료 비율',ratio===null?'-':(Math.round(ratio*10)/10)+'%','월세 ÷ 월매출')}
     ${t('손익분기 월매출',be===null?'-':won(Math.round(be)),'이 매출 아래면 적자')}
