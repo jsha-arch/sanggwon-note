@@ -316,7 +316,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.21</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.22</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -431,7 +431,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.21 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.22 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -464,8 +464,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fbody" id="calcBody"></div>
   <div class="ffoot"><button class="btn primary" data-act="calcClose">닫기</button></div>
 </dialog>
-<dialog id="cmpDlg" class="menu" aria-label="상가 비교">
-  <div class="fhead"><h2 id="cmpTitle">상가 비교</h2></div>
+<dialog id="cmpDlg" class="menu sheet" aria-label="상가 비교">
+  <div class="grab" id="cmpGrab" aria-hidden="true"><i></i></div>
+  <div class="fhead"><h2 id="cmpTitle">상가 비교</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
   <div class="fbody" id="cmpBody"></div>
   <div class="ffoot" id="cmpFoot"></div>
 </dialog>
@@ -1214,8 +1215,8 @@ function calcRun(){
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.startsWith('c-'))calcRun()});
 /* 시트 끌기: 손잡이·제목 줄을 끌면 높이가 바뀌고, 충분히 내리면 닫힙니다 */
-(function(){
-  const dlg=$('#calcDlg'); let on=false,y0=0,h0=0;
+function sheetDrag(dlg,grab){
+  let on=false,y0=0,h0=0;
   const vh=()=>window.innerHeight, hnow=()=>dlg.getBoundingClientRect().height;
   function down(e){on=true;y0=e.clientY;h0=hnow();dlg.classList.add('drag');try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}}
   function move(e){if(!on)return;dlg.style.setProperty('--sh',Math.max(60,Math.min(vh()*.92,h0-(e.clientY-y0)))+'px')}
@@ -1226,8 +1227,10 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id&&e.target.id.star
     const pts=[.32,.6,.88].map(p=>p*vh());
     dlg.style.setProperty('--sh',pts.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a)+'px');
   }
-  [$('#calcGrab'),dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
-})();
+  [grab,dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
+}
+sheetDrag($('#calcDlg'),$('#calcGrab'));
+sheetDrag($('#cmpDlg'),$('#cmpGrab'));
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
 const cmp={ids:[],view:'pick'};
 const CMP_ROWS=[
@@ -1413,7 +1416,7 @@ document.addEventListener('click',e=>{
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
     case 'calcOpen':calcOpen(id);break;
     case 'calcClose':$('#calcDlg').close();break;
-    case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').showModal();break;
+    case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').style.setProperty('--sh','72dvh');if(!$('#cmpDlg').open)$('#cmpDlg').show();break;
     case 'cmpToggle':{const i=cmp.ids.indexOf(id);if(i>=0)cmp.ids.splice(i,1);else if(cmp.ids.length>=3){toast('최대 3곳까지 비교할 수 있어요');break}else cmp.ids.push(id);cmpRender();break}
     case 'cmpGo':if(cmp.ids.length>=2){cmp.view='result';cmpRender()}break;
     case 'cmpBack':cmp.view='pick';cmpRender();break;
