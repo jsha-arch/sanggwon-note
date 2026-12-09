@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.25</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.26</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,7 +438,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.25 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.26 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
@@ -1194,10 +1194,11 @@ const CHK=[
     ['sign','간판',['설치 가능','제한 있음','불가']],
     ['ceil','천장 높이',['2.4m 미만','2.4~2.7m','2.7~3m','3m 이상']]]],
   ['입지',[
-    ['foot','유동인구',['점심 많음','저녁 많음','고른 편','적음']],
-    ['park','주차·정차',['전용주차','공영주차 근처','잠깐 정차만','불가']],
+    ['foot','유동인구',['점심 많음','저녁 많음','주말 많음','적음'],1],
+    ['park','주차·정차',['전용주차','공영주차 근처','잠깐 정차 가능','주차 어려움'],1],
     ['comp','주변 경쟁 업소',['없음','1~2곳','3~5곳','6곳 이상']],
-    ['access','접근성',['역 5분 이내','역 10분','버스정류장 앞','차량 위주']]]],
+    ['access','접근성',['역 5분 이내','버스정류장 앞','대로변','골목 안쪽'],1],
+    ['food','먹자골목 라인',['상','중','하']]]],
   ['계약·서류',[
     ['prem','권리금',['없음','협의 가능','협의 어려움']],
     ['term','임대 기간',['1년','2년','3년','5년 이상']],
@@ -1205,7 +1206,9 @@ const CHK=[
     ['use','건물 용도',['제1종 근생','제2종 근생','기타','확인 필요']],
     ['legal','불법건축물·근저당',['이상 없음','근저당 있음','불법건축물','확인 필요']]]]
 ];
-const CHK_OPTS={};CHK.forEach(g=>g[1].forEach(x=>{CHK_OPTS[x[0]]=x[2]}));
+const CHK_OPTS={},CHK_MULTI={};CHK.forEach(g=>g[1].forEach(x=>{CHK_OPTS[x[0]]=x[2];if(x[3])CHK_MULTI[x[0]]=1}));
+/* 복수 선택 항목은 선택한 것들을 쉼표(,)로 이어서 저장합니다 */
+const chkList=(v,k)=>CHK_MULTI[k]?String(v||'').split(',').filter(Boolean):(v?[v]:[]);
 const CHK_LB={};CHK.forEach(g=>g[1].forEach(x=>{CHK_LB[x[0]]=x[1]}));
 const CHK_ALL=CHK.flatMap(g=>g[1].map(x=>x[0]));
 let chkId=null;
@@ -1213,7 +1216,7 @@ let chkId=null;
 function cleanChk(c){ /* 비어 있어도 객체로 두면 "다 지웠다"는 뜻이라 시트에서도 지워집니다 */
   if(!c||typeof c!=='object')return null;
   const items={};
-  CHK_ALL.forEach(k=>{const v=c.items&&c.items[k];if(typeof v==='string'&&CHK_OPTS[k].includes(v))items[k]=v}); /* 예전 '좋음·문제' 숫자 값은 버립니다 */
+  CHK_ALL.forEach(k=>{const v=c.items&&c.items[k];if(typeof v!=='string')return;const ok=CHK_OPTS[k].filter(o=>chkList(v,k).includes(o));if(ok.length)items[k]=ok.join(',')}); /* 예전 '좋음·문제' 숫자 값은 버립니다 */
   return {items,note:typeof c.note==='string'?c.note.slice(0,1000):''};
 }
 function chkLoad(id){const s=shops.find(x=>x.id===id), c=s&&s.check;return {items:c?{...c.items}:{},note:c?c.note:''}}
@@ -1223,7 +1226,7 @@ function chkSave(id,v){
   s.check=cleanChk(v); s.updated=Date.now(); s._dirty=true;
   clearTimeout(chkT); chkT=setTimeout(()=>{save();saveSync();scheduleSync()},400);
 }
-/* 예전(v0.25) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
+/* 예전(v0.26) 방식으로 이 기기에만 저장해 둔 점검표를 상가 데이터로 옮깁니다 */
 function chkMigrate(){
   let old;try{old=JSON.parse(localStorage.getItem(CHK_KEY)||'null')}catch(e){return}
   if(!old||typeof old!=='object'){return}
@@ -1240,7 +1243,7 @@ function chkSumTxt(id){
 }
 function chkRender(){
   const body=$('#chkBody'); if(!body||!chkId)return; const v=chkLoad(chkId), st=body.scrollTop;
-  body.innerHTML=CHK.map(([g,list])=>`<div class="chkgrp"><h4>${g}</h4>${list.map(([k,lb,opts])=>`<div class="chkrow"><span class="lb">${lb}</span><span class="chkbtns">${opts.map((o,i)=>`<button class="${v.items[k]===o?'on':''}" data-act="chkSet" data-k="${k}" data-i="${i}" aria-pressed="${v.items[k]===o}">${esc(o)}</button>`).join('')}</span></div>`).join('')}</div>`).join('')+
+  body.innerHTML=CHK.map(([g,list])=>`<div class="chkgrp"><h4>${g}</h4>${list.map(([k,lb,opts,mu])=>`<div class="chkrow"><span class="lb">${lb}${mu?' <span class="unit" style="font-weight:400">(여러 개 선택 가능)</span>':''}</span><span class="chkbtns">${opts.map((o,i)=>`<button class="${chkList(v.items[k],k).includes(o)?'on':''}" data-act="chkSet" data-k="${k}" data-i="${i}" aria-pressed="${chkList(v.items[k],k).includes(o)}">${esc(o)}</button>`).join('')}</span></div>`).join('')}</div>`).join('')+
     `<div class="chkgrp"><h4>점검 메모</h4><textarea id="k-note" maxlength="1000" placeholder="사장님 말씀, 확인할 것, 사진으로 남길 것 등">${esc(v.note)}</textarea></div>
     <p class="unit" style="margin:0;font-size:12px">고른 버튼을 한 번 더 누르면 선택이 풀려요. 기록은 구글 시트(점검표 탭)에도 저장돼요.</p>`;
   body.scrollTop=st;
@@ -1503,7 +1506,7 @@ document.addEventListener('click',e=>{
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
     case 'chkOpen':{const s=shops.find(x=>x.id===id);if(!s)break;chkId=id;$('#chkTitle').textContent=s.name+' 점검표';chkRender();const d=$('#chkDlg');d.style.setProperty('--sh','68dvh');if(!d.open)d.show();break}
-    case 'chkSet':{if(!chkId)break;const k=b.dataset.k,c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;const o=CHK_OPTS[k][Number(b.dataset.i)];if(!o)break;if(c.items[k]===o)delete c.items[k];else c.items[k]=o;chkSave(chkId,c);chkRender();chkSumUpdate();break}
+    case 'chkSet':{if(!chkId)break;const k=b.dataset.k,c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;const o=CHK_OPTS[k][Number(b.dataset.i)];if(!o)break;{const cur=chkList(c.items[k],k),has=cur.includes(o),nx=CHK_MULTI[k]?CHK_OPTS[k].filter(x=>x===o?!has:cur.includes(x)):(has?[]:[o]);if(nx.length)c.items[k]=nx.join(',');else delete c.items[k]}chkSave(chkId,c);chkRender();chkSumUpdate();break}
     case 'chkClose':$('#chkDlg').close();break;
     case 'calcOpen':calcOpen(id);break;
     case 'calcClose':$('#calcDlg').close();break;
