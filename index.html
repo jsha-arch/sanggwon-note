@@ -274,7 +274,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.10</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.11</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -385,10 +385,11 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.10 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.11 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
+    <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
     <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
     <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
@@ -702,7 +703,7 @@ function updateTabs(){
   if(b){b.hidden=!n;b.textContent=n}
   document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(mapOpen?'map':ui.todo?'todo':'home')));
 }
-function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs()}
+function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs();if(typeof pushDue==='function')pushDue()}
 
 /* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
 function openDetail(id){
@@ -1048,7 +1049,7 @@ document.addEventListener('click',e=>{
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
     case 'delLog':deleteLog();break;
-    case 'menu':$('#menuDlg').showModal();break;
+    case 'menu':updateNotifBtn();$('#menuDlg').showModal();break;
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
     case 'statsClose':$('#statsDlg').close();break;
@@ -1060,6 +1061,7 @@ document.addEventListener('click',e=>{
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
     case 'photoPick':$('#f-phfile').click();break;
     case 'photoDel':formPhoto='';showFormPhoto();break;
+    case 'notifToggle':notifToggle();break;
     case 'mapOpen':openMap();break;
     case 'mapClose':closeMap();break;
     case 'tabHome':closeMap();ui.todo=false;ui.stage='전체';ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
@@ -1198,6 +1200,43 @@ async function doInstall(){
   installEv=null;$('#installDlg').close();
 }
 if(isStandalone()){const b=$('#installBtn');if(b)b.hidden=true}
+/* ── 상담 알림: 앱 아이콘 숫자 + (켜 두면) 하루 한두 번 오늘 챙길 상담 알림 ── */
+const NOTIF_KEY='sanggwon-note.notif';
+const dueNow=()=>shops.filter(s=>!isSample(s)).map(s=>({name:s.name,next:nextDate(s)})).filter(i=>i.next);
+let dueTimer=0;
+function pushDue(){
+  clearTimeout(dueTimer);
+  dueTimer=setTimeout(async()=>{
+    const items=dueNow(),n=items.filter(i=>i.next<=today()).length;
+    try{if(navigator.setAppBadge){n?await navigator.setAppBadge(n):await navigator.clearAppBadge()}}catch(e){}
+    try{const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.active)reg.active.postMessage({type:'due',items})}catch(e){}
+  },600);
+}
+const notifSupported=()=>'Notification' in window&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED;
+function notifState(){
+  if(!notifSupported()) return {on:false,txt:'이 화면에서는 알림을 쓸 수 없어요. 홈 화면에 설치한 앱에서 켜 주세요.'};
+  if(Notification.permission==='denied') return {on:false,txt:'알림이 차단돼 있어요. 휴대폰 설정 → 앱/사이트 알림에서 허용해 주세요.'};
+  const on=Notification.permission==='granted'&&localStorage.getItem(NOTIF_KEY)==='1';
+  return {on,txt:on?'켜짐 · 누르면 끕니다. 앱 아이콘 숫자는 항상 표시돼요.':'꺼짐 · 눌러서 켜면 다음 상담일이 된 상가를 알려 줍니다.'};
+}
+function updateNotifBtn(){const s=$('#notifSmall');if(s)s.textContent=notifState().txt}
+async function notifToggle(){
+  const st=notifState();
+  if(!notifSupported()||Notification.permission==='denied'){toast(st.txt);return}
+  const reg=await navigator.serviceWorker.getRegistration();
+  if(st.on){
+    try{localStorage.setItem(NOTIF_KEY,'0')}catch(e){}
+    try{if(reg&&reg.periodicSync)await reg.periodicSync.unregister('due-check')}catch(e){}
+    updateNotifBtn();toast('상담 알림을 껐어요');return;
+  }
+  const p=await Notification.requestPermission();
+  if(p!=='granted'){updateNotifBtn();toast('알림을 허용하지 않았어요');return}
+  try{localStorage.setItem(NOTIF_KEY,'1')}catch(e){}
+  let bg=false;
+  try{if(reg&&reg.periodicSync){await reg.periodicSync.register('due-check',{minInterval:12*3600*1000});bg=true}}catch(e){}
+  pushDue();updateNotifBtn();
+  toast(bg?'상담 알림을 켰어요':'알림은 켰지만 이 기기는 앱을 닫아 두면 알림이 안 올 수 있어요');
+}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
