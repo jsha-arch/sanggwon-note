@@ -231,9 +231,23 @@ body{-webkit-tap-highlight-color:transparent}
 .phbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .phbox img{width:96px;height:72px;object-fit:cover;border-radius:10px;background:#eee}
 .phbox img[hidden],.phbox button[hidden]{display:none}
+.mapview{position:fixed;inset:0;z-index:15;background:#fff;display:flex;flex-direction:column}
+.mapview[hidden]{display:none}
+.mapview .mbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.mapview .mbar h2{margin:0;font-size:17px}
+.mapview .mnote{flex:1;font-size:12.5px;color:var(--muted);min-width:0}
+#map{flex:1;min-height:0}
+.mapview .mmiss{max-height:88px;overflow:auto;padding:6px 14px;font-size:12.5px;border-top:1px solid var(--line);background:#fffaf0}
+.mapview .mmiss[hidden]{display:none}
+.pin{width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.4);color:#fff}
+.pin span{transform:rotate(45deg);font-size:13px;font-weight:800}
+.mpop b{display:block;font-size:15px;margin-bottom:2px}
+.mpop small{display:block;color:#6b7686;margin-bottom:6px}
+.mpop button{background:#0f6b5c;color:#fff;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+@media(max-width:899px){.mapview{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .tabbar{display:none}
 @media(max-width:899px){
-  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
   .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:4px 0;font:inherit;font-size:11.5px;color:#8a929d;position:relative;cursor:pointer}
   .tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .tabbar button.on{color:var(--accent,#0f6b5c);font-weight:700}
@@ -252,7 +266,7 @@ body{-webkit-tap-highlight-color:transparent}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.8</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.9</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -275,8 +289,14 @@ body{-webkit-tap-highlight-color:transparent}
 </div>
 <button class="btn primary fab" data-act="new">＋ 상가 등록</button>
 
+<div class="mapview" id="mapView" hidden role="dialog" aria-label="지도 보기">
+  <div class="mbar"><h2>지도</h2><span class="mnote" id="mapNote"></span><button class="btn" data-act="mapClose">닫기</button></div>
+  <div id="map"></div>
+  <div class="mmiss" id="mapMiss" hidden></div>
+</div>
 <nav class="tabbar" id="tabbar" aria-label="하단 메뉴">
   <button data-act="tabHome" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>홈</button>
+  <button data-act="mapOpen" data-tab="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>지도</button>
   <button data-act="tabTodo" data-tab="todo"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>챙기기<em id="tabBadge" hidden></em></button>
   <button data-act="statsOpen" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>실적</button>
   <button data-act="menu" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>더보기</button>
@@ -356,7 +376,8 @@ body{-webkit-tap-highlight-color:transparent}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.8 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.9 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
@@ -386,6 +407,7 @@ body{-webkit-tap-highlight-color:transparent}
     <p style="margin:0 0 10px"><b>입력해도 되는 정보</b><br>상가 정보와 업무에 필요한 임대인·중개사의 이름·연락처, 상담 메모.</p>
     <p style="margin:0 0 10px"><b>입력하지 마세요</b><br>주민등록번호, 계좌번호, 카드번호, 건강·종교 등 민감한 정보.</p>
     <p style="margin:0 0 10px"><b>고객 정보를 넣을 때</b><br>상담 고객의 이름·연락처 등을 넣는다면 그 고객에게 수집·이용 동의를 먼저 받아야 합니다. 동의 받은 정보만 입력하세요.</p>
+    <p style="margin:0 0 10px"><b>지도 보기</b><br>지도를 처음 열 때 동의하면, 상가 주소만 OpenStreetMap(무료 지도·위치 검색)으로 보내 위치를 찾습니다. 상가 이름·연락처·메모·사진은 보내지 않고, 찾은 위치는 이 기기에만 저장합니다.</p>
     <p style="margin:0 0 10px"><b>삭제</b><br>상가를 삭제하면 이 기기에서 지워지고, 시트를 연결해 두었다면 다음 동기화 때 시트에서도 지워집니다. 시트의 버전 기록과 내려받은 백업 파일은 직접 정리하세요.</p>
     <p class="unit" style="font-size:12px;margin:0">현재는 시험 운영 중입니다. 정식 개인정보 처리방침과 이용약관은 유료 판매 전에 공개됩니다.</p>
   </div>
@@ -409,6 +431,8 @@ body{-webkit-tap-highlight-color:transparent}
 </dialog>
 <div class="toast" id="toast" hidden role="status"></div>
 
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
 'use strict';
 /* 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. 외부로 전송하지 않습니다. */
@@ -640,7 +664,7 @@ function renderDetail(){
 function updateTabs(){
   const n=todoShops().length, b=$('#tabBadge');
   if(b){b.hidden=!n;b.textContent=n}
-  document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(ui.todo?'todo':'home')));
+  document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(mapOpen?'map':ui.todo?'todo':'home')));
 }
 function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs()}
 
@@ -971,8 +995,7 @@ document.addEventListener('click',e=>{
     case 'edit':if(cur)openForm(cur.id);break;
     case 'stage':ui.stage=v;render();break;
     case 'todo':ui.todo=!ui.todo;render();break;
-    case 'tabHome':ui.todo=false;ui.stage='전체';ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
-    case 'tabTodo':if(!todoShops().length){toast('7일 안에 챙길 상담이 없어요');break}ui.todo=true;ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
+    case 'tabTodo':closeMap();if(!todoShops().length){toast('7일 안에 챙길 상담이 없어요');break}ui.todo=true;ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
     case 'reset':ui.q='';ui.stage='전체';ui.todo=false;$('#q').value='';render();break;
     case 'setStage':if(cur){changeStage(cur,v);cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'setGrade':if(cur){cur.grade=v;cur.updated=Date.now();cur._dirty=true;commit();render()}break;
@@ -1001,6 +1024,9 @@ document.addEventListener('click',e=>{
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
     case 'photoPick':$('#f-phfile').click();break;
     case 'photoDel':formPhoto='';showFormPhoto();break;
+    case 'mapOpen':openMap();break;
+    case 'mapClose':closeMap();break;
+    case 'tabHome':closeMap();ui.todo=false;ui.stage='전체';ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
     case 'refreshApp':refreshApp();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
     case 'export':$('#menuDlg').close();exportData();break;
@@ -1034,6 +1060,69 @@ $('#file').addEventListener('change',e=>{
 });
 
 /* 홈 화면 설치(PWA): 일반 주소(https)에서만 켜집니다. 구글 Apps Script 안에서는 쓰지 않아요. */
+/* ── 지도 보기 (OpenStreetMap 지도 + 위치 검색, Leaflet은 앱에 포함) ── */
+const GEO_KEY='sanggwon-note.geo', GEO_OK='sanggwon-note.geook';
+let geo={};try{geo=JSON.parse(localStorage.getItem(GEO_KEY)||'{}')||{}}catch(e){geo={}}
+const saveGeo=()=>{try{localStorage.setItem(GEO_KEY,JSON.stringify(geo))}catch(e){}};
+const geoQ=a=>String(a).replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+const PIN_COL=['#6b7686','#3b6fd4','#e08a00','#0f6b5c','#0a4d42','#9a6b62'];
+let leaf=null,leafPins=null,mapOpen=false,geoRun=false,mapFit=false;
+const mapShops=()=>shops.filter(s=>!isSample(s)&&s.addr.indexOf('○')<0);
+function mapStatus(){
+  const a=mapShops(), ok=a.filter(s=>Array.isArray(geo[geoQ(s.addr)])).length, bad=a.filter(s=>geo[geoQ(s.addr)]===0), wait=a.length-ok-bad.length;
+  $('#mapNote').textContent=a.length?(ok+'곳 표시'+(wait?' · '+wait+'곳 위치 찾는 중':'')+(bad.length?' · '+bad.length+'곳 못 찾음':'')):'지도에 표시할 상가가 없어요';
+  const m=$('#mapMiss');m.hidden=!bad.length;
+  m.innerHTML=bad.length?'위치를 못 찾은 주소: '+bad.map(s=>'<a target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent(s.addr)+'">'+esc(s.name)+'</a>').join(' · '):'';
+}
+function drawPins(){
+  if(!leaf) return;
+  leafPins.clearLayers();const pts=[];
+  mapShops().forEach(s=>{
+    const g=geo[geoQ(s.addr)];if(!Array.isArray(g)) return;
+    const ic=L.divIcon({className:'',iconSize:[32,32],iconAnchor:[16,32],popupAnchor:[0,-30],
+      html:'<div class="pin" style="background:'+PIN_COL[sIdx(s.stage)%PIN_COL.length]+'"><span>'+(s.grade==='-'?'·':esc(s.grade))+'</span></div>'});
+    const el=document.createElement('div');el.className='mpop';
+    const b=document.createElement('b');b.textContent=s.name;
+    const sm=document.createElement('small');sm.textContent=s.stage+' · 보증금 '+won(s.deposit)+' · 월세 '+rentTxt(s.rent);
+    const bt=document.createElement('button');bt.type='button';bt.textContent='상세 보기';
+    bt.addEventListener('click',()=>{closeMap();openDetail(s.id)});
+    el.append(b,sm,bt);
+    L.marker(g,{icon:ic}).bindPopup(el).addTo(leafPins);pts.push(g);
+  });
+  if(pts.length&&!mapFit){leaf.fitBounds(pts,{padding:[40,40],maxZoom:16});mapFit=true}
+  mapStatus();
+}
+async function geocodeMissing(){
+  if(geoRun) return;geoRun=true;
+  try{
+    for(const s of mapShops()){
+      if(!mapOpen) break;
+      const q=geoQ(s.addr);if(geo[q]!==undefined) continue;
+      let j;
+      try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=kr&accept-language=ko&q='+encodeURIComponent(q));
+        if(!r.ok) throw 0;j=await r.json()}
+      catch(e){$('#mapNote').textContent='위치 검색에 연결하지 못했어요. 인터넷을 확인해 주세요';break}
+      geo[q]=j&&j[0]?[Number(j[0].lat),Number(j[0].lon)]:0;saveGeo();drawPins();
+      await new Promise(r=>setTimeout(r,1200));
+    }
+  }finally{geoRun=false;mapStatus()}
+}
+function openMap(){
+  if(typeof L==='undefined'){toast('지도를 불러오지 못했어요. 인터넷을 확인해 주세요');return}
+  if(!localStorage.getItem(GEO_OK)){
+    if(!confirm('지도에 표시하려고 상가 "주소"만 OpenStreetMap(무료 지도·위치 검색)에 보내 위치를 찾습니다.\n상가 이름·연락처·메모·사진은 보내지 않아요.\n계속할까요?')) return;
+    try{localStorage.setItem(GEO_OK,'1')}catch(e){}
+  }
+  ['menuDlg','statsDlg','installDlg'].forEach(i=>{const d=$('#'+i);if(d&&d.open)d.close()});
+  ui.sel=null;render();mapOpen=true;$('#mapView').hidden=false;updateTabs();
+  if(!leaf){
+    leaf=L.map('map',{zoomControl:true}).setView([37.5665,126.978],11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(leaf);
+    leafPins=L.layerGroup().addTo(leaf);
+  }
+  mapFit=false;setTimeout(()=>{leaf.invalidateSize();drawPins();geocodeMissing()},60);
+}
+function closeMap(){mapOpen=false;$('#mapView').hidden=true;updateTabs()}
 async function refreshApp(){
   toast('최신 버전을 받는 중…');
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(e){}
