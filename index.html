@@ -344,7 +344,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.43</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.44</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -475,7 +475,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.43 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.44 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -715,6 +715,7 @@ function clean(o){
     grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
     logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
     check:cleanChk(o.check),
+    hi:(Array.isArray(o.hi)?o.hi:[]).filter(x=>typeof x==='string'&&/^[0-9a-f]{1,8}$/.test(x)).slice(0,8),
     leaseStart:DATE_RE.test(o.leaseStart||'')?o.leaseStart:'', leaseEnd:DATE_RE.test(o.leaseEnd||'')?o.leaseEnd:'',
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
     _dirty:o._dirty===true, _synced:o._synced===true
@@ -1030,20 +1031,75 @@ function pzZoom(s2,fx,fy){s2=Math.max(1,Math.min(5,s2));
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   box.addEventListener('wheel',e=>{e.preventDefault();const [fx,fy]=rel(e.clientX,e.clientY);pzZoom(pz.s*(e.deltaY<0?1.2:1/1.2),fx,fy)},{passive:false});
 })();
-function pvShow(){pz={s:1,x:0,y:0};pzApply();const im=$('#pvImg');im.src=pv.list[pv.i];$('#pvNo').textContent=(pv.i+1)+' / '+pv.list.length;
+async function pvHi(){ /* 작은 사진을 먼저 보여 주고, 큰 사진이 있으면 이어서 바꿔 끼웁니다 */
+  const s=shops.find(x=>x.id===pv.sid), t=pv.list[pv.i]; if(!s||!t) return;
+  const i0=pv.i, no=$('#pvNo'), base=(pv.i+1)+' / '+pv.list.length, h=phHash(t);
+  const local=await hiGet(s.id+'|'+h);
+  if(!(local&&local.d)&&!(s.hi||[]).includes(h)) return;
+  if(!(local&&local.d)) no.textContent=base+' · 고화질 불러오는 중…';
+  const full=await hiFull(s,h);
+  if(pv.i!==i0||pv.list[pv.i]!==t||!$('#photoDlg').open) return;
+  if(full){$('#pvImg').src=full;no.textContent=base+' · 고화질'}else no.textContent=base;
+}
+function pvShow(){pz={s:1,x:0,y:0};pzApply();const im=$('#pvImg');im.src=pv.list[pv.i];$('#pvNo').textContent=(pv.i+1)+' / '+pv.list.length;pvHi();
   document.querySelectorAll('#photoDlg [data-act="pvPrev"],#photoDlg [data-act="pvNext"]').forEach(b=>b.hidden=pv.list.length<2)}
-function pvOpen(s,i){pv={list:allPhotos(s),i:Math.max(0,i||0)};if(!pv.list.length)return;pvShow();$('#photoDlg').showModal()}
+function pvOpen(s,i){pv={sid:s.id,list:allPhotos(s),i:Math.max(0,i||0)};if(!pv.list.length)return;pvShow();$('#photoDlg').showModal()}
 let formPhoto='';
 function showFormPhoto(){const im=$('#f-phimg');im.hidden=!formPhoto;if(formPhoto)im.src=formPhoto;$('#f-phdel').hidden=!formPhoto}
 const allPhotos=s=>[s.photo,...(s.photos||[])].filter(Boolean);
-async function shrinkPhoto(file,max=480,lim=45000){
+/* ── 고화질 사진: 작은 사진(목록·시트용)은 그대로 두고, 확대해서 볼 큰 사진(최대 1280px)은 이 기기(IndexedDB)와
+   시트 '원본사진' 탭에 따로 둡니다. 작은 사진 글자의 해시(phHash)가 큰 사진의 이름표예요. ── */
+const phHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16)};
+let hiDb=null;
+const hiOpen=()=>hiDb||(hiDb=new Promise((ok,no)=>{try{const r=indexedDB.open('sanggwon-note-hi',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+const hiTx=(mode,fn)=>hiOpen().then(db=>new Promise((ok,no)=>{const t=db.transaction('p',mode);const q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}));
+const hiGet=k=>hiTx('readonly',s=>s.get(k)).catch(()=>null);
+const hiPut=(k,v)=>hiTx('readwrite',s=>s.put(v,k)).catch(()=>null);
+const hiDel=k=>hiTx('readwrite',s=>s.delete(k)).catch(()=>null);
+const hiKeys=()=>hiTx('readonly',s=>s.getAllKeys()).then(k=>k||[]).catch(()=>[]);
+const HI_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+let formHi={}; /* 폼에서 방금 고른 큰 사진: 작은 사진 해시 → 큰 사진 */
+let hiJobs=[];
+async function hiSave(s){ /* 저장한 상가의 큰 사진을 이 기기에 보관(올리기 전 상태) */
+  await Promise.all(hiJobs);hiJobs=[];
+  for(const p of allPhotos(s)){const h=phHash(p);if(formHi[h]&&!(await hiGet(s.id+'|'+h)))await hiPut(s.id+'|'+h,{d:formHi[h],up:false})}
+  formHi={};
+}
+let hiBusy=false;
+async function hiSync(){ /* 올리지 못한 큰 사진을 시트로 올리고, 안 쓰는 보관분은 치웁니다 */
+  if(hiBusy||HOSTED||!sync.url||!sync.token) return;
+  hiBusy=true;
+  try{
+    for(const k of await hiKeys()){
+      const [id,h]=String(k).split('|'), s=shops.find(x=>x.id===id);
+      if(!s||!allPhotos(s).some(p=>phHash(p)===h)){await hiDel(k);continue}
+      const v=await hiGet(k); if(!v||v.up||!s._synced||s._dirty||isSample(s)) continue;
+      const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:sync.token,action:'photoUp',id,h,data:v.d})});
+      const j=await res.json();
+      if(j.ok){await hiPut(k,{d:v.d,up:true});if(!s.hi.includes(h)){s.hi.push(h);save()}}
+      else if(j.error==='auth') break;
+    }
+  }catch(e){}
+  hiBusy=false;
+}
+async function hiFull(s,h){ /* 큰 사진 가져오기: 이 기기 보관분 → 없으면 시트에서 */
+  const k=s.id+'|'+h, c=await hiGet(k); if(c&&c.d) return c.d;
+  if(!s.hi.includes(h)||HOSTED||!sync.url||!sync.token||isSample(s)) return '';
+  try{
+    const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:sync.token,action:'photoGet',id:s.id,h})});
+    const j=await res.json();
+    if(j.ok&&typeof j.data==='string'&&HI_RE.test(j.data)){await hiPut(k,{d:j.data,up:true});return j.data}
+  }catch(e){}
+  return '';
+}
+async function shrinkPhoto(file,max=480,lim=45000,qs=[.72,.6,.5,.4,.3]){
   const url=URL.createObjectURL(file);
   try{
     const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
     let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw 0;
     const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
-    for(const q of [.72,.6,.5,.4,.3]){const d=c.toDataURL('image/jpeg',q);if(d.length<=lim)return d}
+    for(const q of qs){const d=c.toDataURL('image/jpeg',q);if(d.length<=lim)return d}
     return '';
   }finally{URL.revokeObjectURL(url)}
 }
@@ -1061,6 +1117,7 @@ function openForm(id){
   F('contact').value=v('contact');F('phone').value=v('phone');F('memo').value=v('memo');
   F('lstart').value=v('leaseStart');F('lend').value=v('leaseEnd');
   ['deposit','rent','premium'].forEach(hint);
+  formHi={};hiJobs=[];
   formPhoto=v('photo');showFormPhoto();formPhotos=s&&s.photos?s.photos.slice():[];showFormPhotos();
   $('#formDlg').showModal();
   F('name').focus();
@@ -1092,7 +1149,8 @@ function submitForm(e){
   });
   if(old&&old.stage!==rec.stage){rec.logs.push(stageLog(old.stage,rec.stage));sortLogs(rec.logs)}
   rec._dirty=true; rec._synced=!!(old&&old._synced);
-  if(old) shops[shops.indexOf(old)]=rec; else shops.push(rec);
+  if(old){rec.hi=old.hi||[];shops[shops.indexOf(old)]=rec}else shops.push(rec);
+  hiSave(rec).then(()=>{if(sync.url)scheduleSync()}); /* 큰 사진 보관 */
   commit();
   $('#formDlg').close();
   if(!old){ui.q='';$('#q').value='';ui.stage='전체'}
@@ -1273,16 +1331,19 @@ document.addEventListener('change',async e=>{
   if(e.target&&e.target.id==='f-phfile2'){
     const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
     if(formPhotos.length>=3){toast('추가 사진은 3장까지예요');return}
-    try{const d=await shrinkPhoto(f,400,32000);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhotos.push(d);showFormPhotos()}
+    try{const d=await shrinkPhoto(f,400,32000);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhotos.push(d);showFormPhotos();hiPick(f,d)}
     catch(err){toast('사진을 읽지 못했어요')}
     return;
   }
   if(e.target&&e.target.id==='f-phfile'){
     const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-    try{const d=await shrinkPhoto(f);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhoto=d;showFormPhoto()}
+    try{const d=await shrinkPhoto(f);if(!d){toast('사진이 너무 커서 줄이지 못했어요');return}formPhoto=d;showFormPhoto();hiPick(f,d)}
     catch(err){toast('사진을 읽지 못했어요')}
   }
 });
+function hiPick(file,thumb){ /* 고른 사진의 큰 버전을 만들어 둡니다 (실패해도 작은 사진은 그대로 저장) */
+  hiJobs.push(shrinkPhoto(file,1280,240000,[.85,.78,.7,.6,.5,.4]).then(hi=>{if(hi)formHi[phHash(thumb)]=hi}).catch(()=>{}));
+}
 const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 있는 사진 */
 const xlease=new Set();
 const xchk=new Set(); /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
@@ -1338,6 +1399,7 @@ async function doSync(manual){
     sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
     sync.last=Date.now();saveSync();save();
     syncState='ok';syncMsg='';
+    hiSync(); /* 큰 사진 올리기(기다리지 않고 뒤에서) */
     if(manual) toast('시트와 동기화했어요 (상가 '+shops.length+'건)');
   }catch(e){
     syncState='error';
