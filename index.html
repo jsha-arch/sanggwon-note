@@ -178,6 +178,10 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .todo i{font-style:normal;font-weight:700;font-size:13px}
 .todo .late{color:var(--danger)}
 .todo.on .late{color:#ffd9d4}
+#menuShop{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#menuShop[hidden]{display:none}
+.mhead{font-size:13px;font-weight:800;color:var(--muted);padding:2px 2px 0}
+#subBody .sec{margin-bottom:0}
 .more{padding:0}
 .more>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:16px;position:relative}
 .more>summary::-webkit-details-marker{display:none}
@@ -775,7 +779,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.61</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.62</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -903,14 +907,20 @@ next();
   </form>
 </dialog>
 
+<dialog id="subDlg" class="menu" aria-label="상가 상세 항목">
+  <div class="fhead"><h2 id="subTitle"></h2></div>
+  <div class="fbody" id="subBody"></div>
+  <div class="ffoot"><button class="btn" data-act="subClose">닫기</button></div>
+</dialog>
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.61 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <div id="menuShop" hidden></div>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.62 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
-    <button class="btn" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
+    <button class="btn" id="menuLawGlobal" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
@@ -1372,27 +1382,26 @@ function renderDetail(){
     </div></div>
 
 
-    <details class="sec more" id="dMore"${ui.more?' open':''}>
-      <summary><span class="mt">더보기</span></summary>
-      <div class="morebody">
-    <div class="sec"><div class="sechead"><h3>임대차 보호 확인</h3><button class="btn" data-act="lawOpen" data-id="${esc(s.id)}">확인하기</button></div>
-      <p class="unit" style="margin:0;font-size:13px">${esc(lawSumTxt(s))}</p></div>
+    <p class="unit" style="text-align:center;margin:16px 0 0;font-size:13px">진행 단계·계약 기간·상담 이력·후보 등급·메모는 아래 <b>⋯ 더보기</b>에서 볼 수 있어요.</p>
 
-    <div class="sec"><div class="sechead"><h3>계약 기간</h3><button class="btn" data-act="edit">${s.leaseEnd?'수정':'입력'}</button></div>
+    <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
+  </div>`;
+}
+function subCard(k,s){
+  switch(k){
+  case 'lease':return `<div class="sec"><div class="sechead"><h3>계약 기간</h3><button class="btn" data-act="edit">${s.leaseEnd?'수정':'입력'}</button></div>
       ${(()=>{const i=leaseInfo(s);if(!i)return '<p class="unit" style="margin:0;font-size:13px">계약한 상가라면 계약 시작·종료일을 넣어 두세요. 갱신을 요구할 수 있는 기간(종료 6개월 전~1개월 전)이 오면 챙기기 탭과 아침 메일로 알려 드려요.</p>';
         return `<div style="font-size:15px;margin:0 0 6px"><b>${s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ '}${fmtFull(i.end)}</b></div>
         <div class="next ${i.cls}" style="margin:0 0 8px">${esc(i.text)}</div>
         <div class="rows"><div class="rw"><i>갱신 요구 가능</i><span>${fmtFull(i.open)} ~ ${fmtFull(i.close)}</span></div>
         ${i.max?`<div class="rw"><i>10년이 되는 날</i><span>${fmtFull(i.max)}</span></div>`:''}</div>
         <div style="display:flex;gap:8px;margin:8px 0 0"><button class="btn" data-act="leaseGoogle">갱신 마감일 구글 캘린더</button><button class="btn" data-act="leaseIcs">캘린더 파일(.ics)</button></div>
-        <p class="unit" style="margin:8px 0 0;font-size:12px">임차인은 임대차 종료 6개월 전부터 1개월 전까지 계약 갱신을 요구할 수 있고, 최초 계약부터 전체 10년까지 가능해요. 건물주가 같은 기간(종료 6개월 전~1개월 전)에 갱신 거절이나 조건 변경을 알리지 않으면 같은 조건으로 다시 계약한 것으로 봐요(묵시적 갱신). 참고용이니 중요한 건 계약서와 전문가에게 확인하세요.</p>`})()}</div>
-
-    <div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
+        <p class="unit" style="margin:8px 0 0;font-size:12px">임차인은 임대차 종료 6개월 전부터 1개월 전까지 계약 갱신을 요구할 수 있고, 최초 계약부터 전체 10년까지 가능해요. 건물주가 같은 기간(종료 6개월 전~1개월 전)에 갱신 거절이나 조건 변경을 알리지 않으면 같은 조건으로 다시 계약한 것으로 봐요(묵시적 갱신). 참고용이니 중요한 건 계약서와 전문가에게 확인하세요.</p>`})()}</div>`;
+  case 'stage':return `<div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
       ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
-    </div></div>
-
-${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span class="dscore ${d.cls}">${d.score} · ${d.label}</span></h3><div class="sbar"><i class="${d.cls}" style="width:${d.score}%"></i></div><ul class="sparts">${d.parts.map(p=>`<li><span>${esc(p[0])}</span><b class="${p[1]<0?'neg':''}">${p[1]>0?'+':''}${p[1]}</b></li>`).join('')}</ul><p class="unit" style="margin:0;font-size:12px">참고용 점수예요. 단계·등급·상담 기록·다음 상담일·입력한 조건으로 계산하며, 계약을 보장하지 않습니다.</p></div>`})()}
-    <div class="sec"><div class="sechead"><h3>상담 이력${s.logs.filter(l=>!isSys(l)).length?' · '+s.logs.filter(l=>!isSys(l)).length+'건':''}</h3>
+    </div></div>`;
+  case 'score':return `${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span class="dscore ${d.cls}">${d.score} · ${d.label}</span></h3><div class="sbar"><i class="${d.cls}" style="width:${d.score}%"></i></div><ul class="sparts">${d.parts.map(p=>`<li><span>${esc(p[0])}</span><b class="${p[1]<0?'neg':''}">${p[1]>0?'+':''}${p[1]}</b></li>`).join('')}</ul><p class="unit" style="margin:0;font-size:12px">참고용 점수예요. 단계·등급·상담 기록·다음 상담일·입력한 조건으로 계산하며, 계약을 보장하지 않습니다.</p></div>`})()}`;
+  case 'logs':return `<div class="sec"><div class="sechead"><h3>상담 이력${s.logs.filter(l=>!isSys(l)).length?' · '+s.logs.filter(l=>!isSys(l)).length+'건':''}</h3>
       <button class="btn primary" data-act="addLog">＋ 기록 남기기</button></div>
       ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}" style="margin:0 0 10px">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>
       <div style="display:flex;gap:8px;margin:-2px 0 10px"><button class="btn" data-act="calGoogle">구글 캘린더에 추가</button><button class="btn" data-act="calIcs">캘린더 파일(.ics)</button></div>`:''}
@@ -1400,26 +1409,45 @@ ${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span
         <div class="lt"><b>${fmtD(l.date)}</b><span class="kind k-${esc(l.kind)}">${esc(l.kind)}</span></div>
         <div class="lx">${esc(l.text)}</div>
         ${l.next?`<div class="ln">→ 다음 ${fmtD(l.next)}</div>`:''}</button>`).join('')}</div>`
-      :'<span class="muted">아직 상담 기록이 없어요. 방문·통화 후 바로 남겨 두세요.</span>'}</div>
-
-    <div class="sec"><h3>후보 등급</h3><div class="seg grades">
+      :'<span class="muted">아직 상담 기록이 없어요. 방문·통화 후 바로 남겨 두세요.</span>'}</div>`;
+  case 'grade':return `<div class="sec"><h3>후보 등급</h3><div class="seg grades">
       ${GRADES.map(g=>`<button class="${s.grade===g?'on '+gClass(g):''}" data-act="setGrade" data-v="${g}">${g==='-'?'미정':g}</button>`).join('')}
-    </div></div>
-
-    <div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>
-      </div>
-    </details>
-
-    <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
-  </div>`;
+    </div></div>`;
+  case 'memo':return `<div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>`;
+  }
+  return '';
 }
-document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='dMore')ui.more=e.target.open},true);
+const SUBS={lease:'계약 기간',stage:'진행 단계',score:'계약 가능성',logs:'상담 이력',grade:'후보 등급',memo:'메모'};
+let subKind=null;
+function subRender(){
+  const d=$('#subDlg');if(!d||!d.open)return;
+  const s=shops.find(x=>x.id===ui.sel);if(!s){d.close();return}
+  $('#subTitle').textContent=SUBS[subKind]+' · '+s.name;
+  $('#subBody').innerHTML=subCard(subKind,s);
+}
+function subOpen(k){subKind=k;$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
+function menuShopRender(){
+  const box=$('#menuShop'),s=shops.find(x=>x.id===ui.sel),g=$('#menuLawGlobal');
+  if(!s){box.hidden=true;box.innerHTML='';if(g)g.hidden=false;return}
+  if(g)g.hidden=true;
+  const nl=s.logs.filter(l=>!isSys(l)).length,ds=dealScore(s),li=leaseInfo(s);
+  const b=(act,extra,title,small)=>'<button class="btn" data-act="'+act+'" '+extra+'>'+title+'<small>'+esc(small)+'</small></button>';
+  box.hidden=false;
+  box.innerHTML='<div class="mhead">선택한 상가 · '+esc(s.name)+'</div>'
+    +b('lawOpen','data-id="'+esc(s.id)+'"','임대차 보호 확인',lawSumTxt(s))
+    +b('subOpen','data-v="lease"','계약 기간',li?(s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(li.end):'아직 입력 안 했어요')
+    +b('subOpen','data-v="stage"','진행 단계',s.stage)
+    +b('subOpen','data-v="score"','계약 가능성',ds.score+' · '+ds.label)
+    +b('subOpen','data-v="logs"','상담 이력',nl?nl+'건':'아직 기록이 없어요')
+    +b('subOpen','data-v="grade"','후보 등급',s.grade==='-'?'미정':s.grade)
+    +b('subOpen','data-v="memo"','메모',s.memo?String(s.memo).slice(0,30):'메모가 없어요');
+}
 function updateTabs(){
   const n=todoShops().length, b=$('#tabBadge');
   if(b){b.hidden=!n;b.textContent=n}
   document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(mapOpen?'map':ui.todo?'todo':'home')));
 }
-function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs();if(typeof pushDue==='function')pushDue()}
+function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs();subRender();if(typeof pushDue==='function')pushDue()}
 
 /* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
 function openDetail(id){
@@ -2502,7 +2530,9 @@ document.addEventListener('click',e=>{
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
     case 'delLog':deleteLog();break;
-    case 'menu':updateNotifBtn();$('#menuDlg').showModal();break;
+    case 'menu':updateNotifBtn();menuShopRender();$('#menuDlg').showModal();break;
+    case 'subOpen':subOpen(b.dataset.v);break;
+    case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
     case 'statsClose':$('#statsDlg').close();break;
