@@ -425,8 +425,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <div class="in-top"><div class="in-brand" style="color:#0f6b5c"><svg viewBox="0 0 96 96" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가노트</b></div></div>
     <h2 class="in-h">건물은 용도별로,<br>상가는 <b>상가노트</b>로 하는거야</h2>
     <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
-    <p class="in-more">다른 건물 용도 (준비 중)</p>
-    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button><button class="in-tile" data-in="soon" data-n="교육·의료"><span class="in-ic">🏥</span><b>교육·의료</b></button></div>
+    <p class="in-more">건물 용도</p>
+    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="학원"><span class="in-ic">🎓</span><b>학원</b></button><button class="in-tile" data-in="soon" data-n="병원·약국"><span class="in-ic">💊</span><b>병원·약국</b></button><button class="in-tile" data-in="soon" data-n="편의점·마트"><span class="in-ic">🛒</span><b>편의점·마트</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
     <label class="in-skip"><input type="checkbox" id="inSkip"> 다음부터 바로 상가노트로 열기</label>
   </section>
 </div>
@@ -448,7 +448,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   if(a==='welcome'){o.w=1;sv(o);next()}
   else if(a==='notifOk'){o.n=1;sv(o);next();if(window.notifToggle)window.notifToggle()}
   else if(a==='notifNo'){o.n=1;sv(o);next()}
-  else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 준비 중이에요. 곧 만나요!')}
+  else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='shop'){window.__introForce=0;o.skip=document.getElementById('inSkip').checked?1:0;sv(o);close()}
 });
 if(hosted||/[?&]pay=/.test(location.search))return;
@@ -459,7 +459,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.52</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.53</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -590,7 +590,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.52 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.53 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
