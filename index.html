@@ -344,7 +344,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.42</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.43</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -406,6 +406,18 @@ dialog.pview .pvbar .btn[hidden]{display:none}
           <select id="f-grade"><option value="-">미정</option><option value="A">A · 유력</option><option value="B">B · 검토</option><option value="C">C · 참고</option></select></div>
         <div class="fld"><label for="f-stage">진행 단계</label><select id="f-stage"></select></div>
       </div>
+      <div class="fld"><span class="lb">계약 기간 <span class="unit">(계약한 곳만 · 종료일이 다가오면 알려 드려요)</span></span>
+        <div class="g2">
+          <div><label for="f-lstart" class="unit" style="font-size:12px">시작일 (최초 계약일)</label><input id="f-lstart" type="date"></div>
+          <div><label for="f-lend" class="unit" style="font-size:12px">종료일</label><input id="f-lend" type="date"></div>
+        </div>
+        <div class="quick">
+          <button type="button" class="btn" data-act="leaseAdd" data-v="1">시작+1년</button>
+          <button type="button" class="btn" data-act="leaseAdd" data-v="2">+2년</button>
+          <button type="button" class="btn" data-act="leaseAdd" data-v="3">+3년</button>
+          <button type="button" class="btn" data-act="leaseAdd" data-v="5">+5년</button>
+          <button type="button" class="btn" data-act="leaseAdd" data-v="0">지우기</button>
+        </div></div>
       <div class="g2">
         <div class="fld"><label for="f-contact">임대인 · 중개사</label><input id="f-contact" type="text" maxlength="40" placeholder="이름 / 중개사무소"></div>
         <div class="fld"><label for="f-phone">연락처</label><input id="f-phone" type="tel" maxlength="20" placeholder="010-0000-0000"></div>
@@ -463,7 +475,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.42 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.43 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -664,6 +676,31 @@ function nextDate(s){
   if(s.stage==='계약완료'||s.stage==='보류') return '';
   const l=s.logs.find(x=>x.next); return l?l.next:'';
 }
+/* ── 계약 기간·갱신 요구 가능 기간(상가건물 임대차보호법: 종료 6개월 전 ~ 1개월 전, 최초 계약부터 최대 10년) ── */
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const addMonthsYmd=(s,n)=>{const d=new Date(s+'T00:00:00'),day=d.getDate();d.setMonth(d.getMonth()+n);if(d.getDate()!==day)d.setDate(0);return ymd(d)};
+const fmtFull=s=>DATE_RE.test(s||'')?s.slice(0,4)+'.'+(+s.slice(5,7))+'.'+(+s.slice(8,10)):'';
+function leaseInfo(s){
+  if(!s||!DATE_RE.test(s.leaseEnd||'')) return null;
+  const t=today(), end=s.leaseEnd, open=addMonthsYmd(end,-6), close=addMonthsYmd(end,-1), left=dayDiff(t,end);
+  const max=DATE_RE.test(s.leaseStart||'')?addMonthsYmd(s.leaseStart,120):'';
+  let phase,text,cls;
+  if(t>end){phase='ended';text='계약 기간이 끝났어요 ('+(-left)+'일 지남). 갱신했다면 종료일을 새로 넣어 주세요';cls='due-late'}
+  else if(max&&end>=max){phase='limit';text='최초 계약부터 10년이 되는 계약이라 갱신 요구는 할 수 없어요 (종료까지 D-'+left+')';cls=''}
+  else if(t>close){phase='closed';text='갱신 요구 기간이 지났어요 (종료까지 D-'+left+')';cls='due-late'}
+  else if(t>=open){phase='open';text='지금 갱신을 요구할 수 있어요 · 마감 '+fmtFull(close)+' (D-'+dayDiff(t,close)+')';cls='due-today'}
+  else{phase='before';text='갱신 요구는 '+fmtFull(open)+'부터 할 수 있어요 (D-'+dayDiff(t,open)+')';cls=''}
+  return {phase,text,cls,end,open,close,left,max};
+}
+/* 챙길 계약: 갱신 요구 기간이 2주 안에 열리거나, 열려 있거나, 지났지만 아직 종료 전이거나, 종료 후 30일 안인 상가 */
+function leaseDue(s){
+  const i=leaseInfo(s); if(!i) return null;
+  if(i.phase==='limit') return null;
+  if(i.phase==='before') return dayDiff(today(),i.open)<=14?i:null;
+  if(i.phase==='ended') return -i.left<=30?i:null;
+  return i;
+}
+const leaseKey=i=>i.phase==='before'?i.open:i.phase==='open'?i.close:i.end; /* 챙기기 목록 정렬용 날짜 */
 function clean(o){
   if(!o||typeof o!=='object') return null;
   const name=str(o.name,60), addr=str(o.addr,120);
@@ -678,6 +715,7 @@ function clean(o){
     grade:GRADES.includes(o.grade)?o.grade:'-', stage:STAGES.includes(o.stage)?o.stage:STAGES[0],
     logs:sortLogs((Array.isArray(o.logs)?o.logs:[]).slice(0,300).map(cleanLog).filter(Boolean)),
     check:cleanChk(o.check),
+    leaseStart:DATE_RE.test(o.leaseStart||'')?o.leaseStart:'', leaseEnd:DATE_RE.test(o.leaseEnd||'')?o.leaseEnd:'',
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
     _dirty:o._dirty===true, _synced:o._synced===true
   };
@@ -736,7 +774,9 @@ function nearStart(){
   {enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 }
 /* 챙길 상가 = 다음 상담일이 지났거나 7일 이내 */
-const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const n=nextDate(s);return n&&n<=lim})};
+const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const n=nextDate(s);return (n&&n<=lim)||leaseDue(s)})};
+/* 챙기기 정렬 기준 날짜: 다음 상담일과 계약 알림 날짜 중 빠른 것 */
+const todoKey=s=>{const n=nextDate(s),i=leaseDue(s),k=i?leaseKey(i):'';return n&&(!k||n<k)?n:k||n};
 const gradeRank={A:0,B:1,C:2,'-':3};
 const gClass=g=>g==='-'?'g-N':'g-'+g;
 const sIdx=s=>STAGES.indexOf(s);
@@ -748,9 +788,9 @@ function matches(s,q){
 }
 function visible(){
   const lim=addDays(today(),7);
-  let a=shops.filter(s=>matches(s,ui.q)&&passFlt(s)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)));
+  let a=shops.filter(s=>matches(s,ui.q)&&passFlt(s)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
   const byRecent=(x,y)=>y.updated-x.updated;
-  if(ui.todo){a.sort((x,y)=>nextDate(x).localeCompare(nextDate(y))||byRecent(x,y));return a}
+  if(ui.todo){a.sort((x,y)=>todoKey(x).localeCompare(todoKey(y))||byRecent(x,y));return a}
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
   else if(ui.sort==='rent') a.sort((x,y)=>(isNum(x.rent)?x.rent:1e12)-(isNum(y.rent)?y.rent:1e12)||byRecent(x,y));
   else if(ui.sort==='score') a.sort((x,y)=>dealScore(y).score-dealScore(x).score||byRecent(x,y));
@@ -763,8 +803,9 @@ function visible(){
 function renderTodo(){
   const t=todoShops(), el=$('#todo');
   if(!t.length){ui.todo=false;el.innerHTML='';return}
-  const td=today(), late=t.filter(s=>nextDate(s)<td).length, now=t.filter(s=>nextDate(s)===td).length, soon=t.length-late-now;
-  const parts=[late?`<i class="late">지남 ${late}</i>`:'',now?`<i>오늘 ${now}</i>`:'',soon?`<i>7일 이내 ${soon}</i>`:''].filter(Boolean).join(' · ');
+  const td=today(), tn=t.filter(s=>nextDate(s)&&nextDate(s)<=addDays(td,7)), lz=t.filter(s=>leaseDue(s)).length;
+  const late=tn.filter(s=>nextDate(s)<td).length, now=tn.filter(s=>nextDate(s)===td).length, soon=tn.length-late-now;
+  const parts=[late?`<i class="late">지남 ${late}</i>`:'',now?`<i>오늘 ${now}</i>`:'',soon?`<i>7일 이내 ${soon}</i>`:'',lz?`<i>계약 갱신 ${lz}</i>`:''].filter(Boolean).join(' · ');
   el.innerHTML=`<button class="todo${ui.todo?' on':''}" data-act="todo"><b>상담 챙기기 ${t.length}건</b><span>${parts}</span><span style="flex:none">${ui.todo?'전체 보기':'모아 보기'}</span></button>`;
 }
 function renderChips(){
@@ -807,6 +848,7 @@ function renderList(){
         </div>
         <div class="meta">${esc(meta)}${(()=>{const d=dealScore(s);return `<span class="dscore ${d.cls}">${s.stage==='계약완료'?'계약 완료':'가능성 '+d.score}</span>`})()}</div>
         ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
+        ${(()=>{const i=leaseDue(s);return i?`<div class="next ${i.cls}">계약 종료 ${fmtFull(i.end)} · ${esc(i.text)}</div>`:''})()}
       </div></div></div>`;
   }).join('');
 }
@@ -874,6 +916,15 @@ function renderDetail(){
 
     <div class="sec"><div class="sechead"><h3>임대차 보호 확인</h3><button class="btn" data-act="lawOpen" data-id="${esc(s.id)}">확인하기</button></div>
       <p class="unit" style="margin:0;font-size:13px">${esc(lawSumTxt(s))}</p></div>
+
+    <div class="sec"><div class="sechead"><h3>계약 기간</h3><button class="btn" data-act="edit">${s.leaseEnd?'수정':'입력'}</button></div>
+      ${(()=>{const i=leaseInfo(s);if(!i)return '<p class="unit" style="margin:0;font-size:13px">계약한 상가라면 계약 시작·종료일을 넣어 두세요. 갱신을 요구할 수 있는 기간(종료 6개월 전~1개월 전)이 오면 챙기기 탭과 아침 메일로 알려 드려요.</p>';
+        return `<div style="font-size:15px;margin:0 0 6px"><b>${s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ '}${fmtFull(i.end)}</b></div>
+        <div class="next ${i.cls}" style="margin:0 0 8px">${esc(i.text)}</div>
+        <div class="rows"><div class="rw"><i>갱신 요구 가능</i><span>${fmtFull(i.open)} ~ ${fmtFull(i.close)}</span></div>
+        ${i.max?`<div class="rw"><i>10년이 되는 날</i><span>${fmtFull(i.max)}</span></div>`:''}</div>
+        <div style="display:flex;gap:8px;margin:8px 0 0"><button class="btn" data-act="leaseGoogle">갱신 마감일 구글 캘린더</button><button class="btn" data-act="leaseIcs">캘린더 파일(.ics)</button></div>
+        <p class="unit" style="margin:8px 0 0;font-size:12px">임차인은 임대차 종료 6개월 전부터 1개월 전까지 계약 갱신을 요구할 수 있고, 최초 계약부터 전체 10년까지 가능해요. 건물주가 같은 기간(종료 6개월 전~1개월 전)에 갱신 거절이나 조건 변경을 알리지 않으면 같은 조건으로 다시 계약한 것으로 봐요(묵시적 갱신). 참고용이니 중요한 건 계약서와 전문가에게 확인하세요.</p>`})()}</div>
 
     <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
       <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
@@ -1008,6 +1059,7 @@ function openForm(id){
   F('deposit').value=v('deposit');F('rent').value=v('rent');F('premium').value=v('premium');
   F('grade').value=v('grade','-');F('stage').value=v('stage',ui.stage!=='전체'&&STAGES.includes(ui.stage)?ui.stage:STAGES[0]);
   F('contact').value=v('contact');F('phone').value=v('phone');F('memo').value=v('memo');
+  F('lstart').value=v('leaseStart');F('lend').value=v('leaseEnd');
   ['deposit','rent','premium'].forEach(hint);
   formPhoto=v('photo');showFormPhoto();formPhotos=s&&s.photos?s.photos.slice():[];showFormPhotos();
   $('#formDlg').showModal();
@@ -1024,6 +1076,7 @@ function submitForm(e){
   for(const k of ['pyeong','deposit','rent','premium']){
     if(F(k).value!==''&&numOrNull(F(k).value)===null){$('#f-err').textContent='숫자는 0 이상으로 입력해 주세요.';F(k).focus();return}
   }
+  if(F('lstart').value&&F('lend').value&&F('lend').value<F('lstart').value){$('#f-err').textContent='계약 종료일이 시작일보다 빠를 수 없어요.';F('lend').focus();return}
   const old=editId?shops.find(x=>x.id===editId):null;
   /* 같은 주소·같은 층이 이미 있으면 한 번 물어봅니다 (수정할 때는 주소·층을 바꾼 경우만) */
   if(!old||dupKey(old.addr,old.floor)!==dupKey(addr,F('floor').value)){
@@ -1034,6 +1087,7 @@ function submitForm(e){
     id:old?old.id:uid(),name,addr,floor:F('floor').value,pyeong:F('pyeong').value,
     deposit:F('deposit').value,rent:F('rent').value,premium:F('premium').value,
     contact:F('contact').value,phone:F('phone').value,memo:F('memo').value,
+    leaseStart:F('lstart').value,leaseEnd:F('lend').value,
     photo:formPhoto,photos:formPhotos,grade:F('grade').value,stage:F('stage').value,logs:old?old.logs:[],created:old?old.created:Date.now(),updated:Date.now()
   });
   if(old&&old.stage!==rec.stage){rec.logs.push(stageLog(old.stage,rec.stage));sortLogs(rec.logs)}
@@ -1230,6 +1284,7 @@ document.addEventListener('change',async e=>{
   }
 });
 const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 있는 사진 */
+const xlease=new Set();
 const xchk=new Set(); /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
 function applyServer(list,sent){
   const srv=new Map();
@@ -1244,6 +1299,7 @@ function applyServer(list,sent){
       else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;
         if(!n.check&&l.check){n.check=l.check;if(Object.keys(l.check.items).length||l.check.note)xchk.add(n.id)} /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
         if(!n.photos.length&&l.photos&&l.photos.length&&l.updated>=n.updated){n.photos=l.photos;xmig.add(n.id)}
+        if(!n.leaseEnd&&l.leaseEnd&&l.updated>=n.updated){n.leaseStart=l.leaseStart;n.leaseEnd=l.leaseEnd;xlease.add(n.id)} /* 서버가 아직 계약 기간을 모를 때 폰에만 있는 값 */
         next.push(n)}
     }else if(l._synced&&!l._dirty&&!isSample(l)){
       /* 다른 곳에서 삭제된 상가: 이 기기에서도 제거 */
@@ -1277,6 +1333,8 @@ async function doSync(manual){
     if(j.v>=2&&xmig.size){let any=false;shops.forEach(s=>{if(xmig.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xmig.clear();if(any)syncAgain=true}
     if(j.v>=3&&xchk.size){let any=false;shops.forEach(s=>{if(xchk.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xchk.clear();if(any)syncAgain=true}
     else xchk.clear();
+    if(j.v>=4&&xlease.size){let any=false;shops.forEach(s=>{if(xlease.has(s.id)){s._dirty=true;s.updated=Date.now();any=true}});xlease.clear();if(any)syncAgain=true}
+    else xlease.clear();
     sync.deleted=sync.deleted.filter(id=>!dels.includes(id));
     sync.last=Date.now();saveSync();save();
     syncState='ok';syncMsg='';
@@ -1400,7 +1458,8 @@ function printHtml(s){
     +tr('환산보증금',jj===null?'-':esc(won(jj))+' (보증금 + 월세×100)')
     +tr('평당 월세',pp===null?'-':pp+'만')
     +tr('진행 단계 · 등급',esc(s.stage)+' · '+(s.grade==='-'?'미정':esc(s.grade)))
-    +(nextDate(s)?tr('다음 상담',esc(fmtD(nextDate(s)))):'')+'</table>';
+    +(nextDate(s)?tr('다음 상담',esc(fmtD(nextDate(s)))):'')
+    +(s.leaseEnd?tr('계약 기간',esc((s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(s.leaseEnd))):'')+'</table>';
   CHK.forEach(([g,list])=>{
     const rows=list.filter(([k])=>v.items[k]).map(([k,lb])=>tr(lb,esc(chkList(v.items[k],k).join(', '))));
     if(rows.length) h+='<h3>현장 점검 · '+esc(g)+'</h3><table>'+rows.join('')+'</table>';
@@ -1547,26 +1606,28 @@ document.addEventListener('change',e=>{
 });
 /* ── 다음 상담일을 캘린더에 넣기 (구글 캘린더 링크 / .ics 파일) ── */
 const BS=String.fromCharCode(92), LF=String.fromCharCode(10), CRLF=String.fromCharCode(13,10);
-function calInfo(s){
-  const d=(nextDate(s)||'').replace(/-/g,''); if(d.length!==8)return null;
+function calInfo(s,lease){
+  const li=lease?leaseInfo(s):null;
+  const d=(lease?(li?li.close:''):(nextDate(s)||'')).replace(/-/g,''); if(d.length!==8)return null;
   const nx=new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)+1), p=n=>String(n).padStart(2,'0');
   const end=nx.getFullYear()+p(nx.getMonth()+1)+p(nx.getDate());
+  if(li) return {start:d,end,title:'갱신 요구 마감: '+s.name,loc:s.addr||'',det:['임대차 종료일 '+fmtFull(li.end),'갱신 요구는 종료 6개월 전부터 1개월 전까지 할 수 있어요.','(상가노트)'].join(LF)};
   const last=(s.logs||[]).filter(l=>!isSys(l))[0];
   const det=['단계: '+s.stage].concat(last?['마지막 기록: '+last.text.slice(0,80)]:[],['(상가노트)']).join(LF);
   return {start:d,end,title:'상담: '+s.name,loc:s.addr||'',det};
 }
-function calGoogle(s){
-  const c=calInfo(s); if(!c){toast('다음 상담일이 없어요');return}
+function calGoogle(s,lease){
+  const c=calInfo(s,lease); if(!c){toast(lease?'계약 종료일이 없어요':'다음 상담일이 없어요');return}
   const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(c.title)+'&dates='+c.start+'/'+c.end+'&details='+encodeURIComponent(c.det)+'&location='+encodeURIComponent(c.loc);
   window.open(u,'_blank','noopener');
 }
 /* ics 글자 처리: 역슬래시·세미콜론·쉼표 앞에 역슬래시, 줄바꿈은 \n 글자로 */
 const icsEsc=x=>String(x).split(BS).join(BS+BS).split(';').join(BS+';').split(',').join(BS+',').split(CRLF).join(LF).split(LF).join(BS+'n');
-function calIcs(s){
-  const c=calInfo(s); if(!c){toast('다음 상담일이 없어요');return}
+function calIcs(s,lease){
+  const c=calInfo(s,lease); if(!c){toast(lease?'계약 종료일이 없어요':'다음 상담일이 없어요');return}
   const stamp=new Date().toISOString().split('-').join('').split(':').join('').split('.')[0]+'Z';
   const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//sanggwon-note//KO','BEGIN:VEVENT','UID:'+s.id+'-'+c.start+'@sanggwon-note','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+c.start,'DTEND;VALUE=DATE:'+c.end,'SUMMARY:'+icsEsc(c.title),'LOCATION:'+icsEsc(c.loc),'DESCRIPTION:'+icsEsc(c.det),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(c.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join(CRLF)+CRLF;
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download='상담-'+c.start+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download=(lease?'계약갱신-':'상담-')+c.start+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   toast('캘린더 파일을 내려받았어요. 열어서 추가하세요');
 }
 function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
@@ -1828,6 +1889,14 @@ document.addEventListener('click',e=>{
     case 'edit':if(cur)openForm(cur.id);break;
     case 'share':if(cur)shareShop(cur);break;
     case 'print':if(cur)printShop(cur);break;
+    case 'leaseGoogle':if(cur)calGoogle(cur,true);break;
+    case 'leaseIcs':if(cur)calIcs(cur,true);break;
+    case 'leaseAdd':{ /* 폼의 시작일(없으면 오늘)에서 N년 뒤 하루 전을 종료일로 */
+      const n=+v;
+      if(!n){F('lstart').value='';F('lend').value='';break}
+      if(!F('lstart').value)F('lstart').value=today();
+      F('lend').value=addDays(addMonthsYmd(F('lstart').value,n*12),-1);
+      break}
     case 'calGoogle':if(cur)calGoogle(cur);break;
     case 'calIcs':if(cur)calIcs(cur);break;
     case 'stage':ui.stage=v;render();break;
