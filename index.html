@@ -319,8 +319,10 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #intro .in-tile{display:flex;align-items:center;gap:10px;min-height:70px;padding:0 14px;border:0;border-radius:14px;background:#f4f4f4;font-size:16px;cursor:pointer;color:#222;text-align:left}
 #intro .in-tile b{font-weight:700;line-height:1.25}
+#intro .in-tile small{display:block;font-size:12px;font-weight:500;color:#777}
 #intro .in-ic{font-size:26px;flex:none}
-#intro .in-shop{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#0f6b5c,#168a75);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(15,107,92,.35)}
+#intro .in-more{margin:20px 0 10px;font-size:13px;font-weight:700;color:#888}
+#intro .in-shop{display:flex;align-items:center;gap:12px;width:100%;margin-top:0;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#0f6b5c,#168a75);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(15,107,92,.35)}
 #intro .in-shop .in-ic{font-size:34px}
 #intro .in-tx{flex:1;display:flex;flex-direction:column;gap:3px}
 #intro .in-tx b{font-size:20px;font-weight:800}
@@ -422,8 +424,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <section class="in-s in-hub" id="inHub" hidden>
     <div class="in-top"><div class="in-brand" style="color:#0f6b5c"><svg viewBox="0 0 96 96" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가노트</b></div></div>
     <h2 class="in-h">건물은 용도별로,<br>상가는 <b>상가노트</b>로 하는거야</h2>
-    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
     <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
+    <p class="in-more">다른 건물 용도 (준비 중)</p>
+    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button><button class="in-tile" data-in="soon" data-n="교육·의료"><span class="in-ic">🏥</span><b>교육·의료</b></button></div>
     <label class="in-skip"><input type="checkbox" id="inSkip"> 다음부터 바로 상가노트로 열기</label>
   </section>
 </div>
@@ -456,7 +459,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.51</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.52</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -587,7 +590,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.51 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.52 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1591,8 +1594,8 @@ const CHK=[
     ['floor','입점 층',['지하 3층 이하','지하 2층','지하 1층','1층','2층','3층','4층','5층','6층','7층','8층','9층','10층','11층 이상']],
     ['bldg','건물 층수',['단층','2층','3층','4층','5층','6층','7층','8층','9층','10층','11층 이상']],
     ['base','건물 지하층',['없음','지하 1층','지하 2층','지하 3층 이상']],
-    ['use','건물 용도',['제1종 근생','제2종 근생','판매시설','업무시설','위락시설(주점 등)','숙박시설(모텔)','교육·의료','주거 겸용','확인 필요']],
-    ['tenant','같은 건물 입점 업종',['주점·바','모텔·숙박','병원·약국','학원','사무실','주거(원룸 등)','마트·편의점'],1],
+    ['use','건물 용도',['제1종 근생','제2종 근생','판매시설','업무시설','위락시설(주점/바)','숙박시설(모텔/호텔)','교육·의료','주거 겸용','확인 필요']],
+    ['tenant','같은 건물 입점 업종',['위락시설(주점/바)','숙박시설(모텔/호텔)','병원·약국','학원','사무실','주거(원룸 등)','마트·편의점'],1],
     ['elev','엘리베이터',['있음','화물용만','없음']],
     ['elec','전기 용량',['5kW','10kW','15kW','20kW','30kW 이상','확인 필요']],
     ['gas','가스 인입',['LNG','LPG','가스 없음','확인 필요']],
@@ -1628,10 +1631,13 @@ const CHK_LB={};CHK.forEach(g=>g[1].forEach(x=>{CHK_LB[x[0]]=x[1]}));
 const CHK_ALL=CHK.flatMap(g=>g[1].map(x=>x[0]));
 let chkId=null;
 /* 점검표는 상가 데이터(s.check)에 들어 있어서 시트(점검표 탭)와 동기화됩니다. */
+/* 이름을 바꾼 선택지는 예전에 저장한 값도 새 이름으로 읽습니다 */
+const CHK_ALIAS={use:{'위락시설(주점 등)':'위락시설(주점/바)','숙박시설(모텔)':'숙박시설(모텔/호텔)'},tenant:{'주점·바':'위락시설(주점/바)','모텔·숙박':'숙박시설(모텔/호텔)'}};
+const chkFix=(k,v)=>{const a=CHK_ALIAS[k];return a?String(v).split(',').map(x=>a[x]||x).join(','):v};
 function cleanChk(c){ /* 비어 있어도 객체로 두면 "다 지웠다"는 뜻이라 시트에서도 지워집니다 */
   if(!c||typeof c!=='object')return null;
   const items={};
-  CHK_ALL.forEach(k=>{const v=c.items&&c.items[k];if(typeof v!=='string')return;const ok=CHK_OPTS[k].filter(o=>chkList(v,k).includes(o));if(ok.length)items[k]=ok.join(',')}); /* 예전 '좋음·문제' 숫자 값은 버립니다 */
+  CHK_ALL.forEach(k=>{let v=c.items&&c.items[k];if(typeof v!=='string')return;v=chkFix(k,v);const ok=CHK_OPTS[k].filter(o=>chkList(v,k).includes(o));if(ok.length)items[k]=ok.join(',')}); /* 예전 '좋음·문제' 숫자 값은 버립니다 */
   return {items,note:typeof c.note==='string'?c.note.slice(0,1000):''};
 }
 function chkLoad(id){const s=shops.find(x=>x.id===id), c=s&&s.check;return {items:c?{...c.items}:{},note:c?c.note:''}}
