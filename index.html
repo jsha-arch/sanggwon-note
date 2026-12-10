@@ -178,6 +178,15 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .todo i{font-style:normal;font-weight:700;font-size:13px}
 .todo .late{color:var(--danger)}
 .todo.on .late{color:#ffd9d4}
+.more{padding:0}
+.more>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:14px 16px;position:relative}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"▾";position:absolute;right:16px;top:50%;margin-top:-10px;font-size:18px;color:var(--muted,#888);transition:transform .2s}
+.more[open]>summary::after{transform:rotate(180deg)}
+.more .mt{font-size:16px;font-weight:800}
+.more .ms{font-size:12.5px;color:var(--muted,#777);padding-right:28px}
+.more .morebody{display:flex;flex-direction:column;gap:12px;padding:0 12px 12px}
+.more .morebody>.sec{margin:0;box-shadow:none;background:var(--bg,#faf9f5)}
 /* ── 상담 이력 ── */
 .sechead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .sechead h3{margin:0;flex:1}
@@ -766,7 +775,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.58</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.59</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -897,7 +906,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.58 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.59 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1352,6 +1361,21 @@ function renderDetail(){
     <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
       <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
 
+    <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
+      <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
+
+    <div class="sec"><h3>정보</h3><div class="rows">
+      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>수정</i><span class="muted">${ago(s.updated)} · 등록 ${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
+    </div></div>
+
+    <div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>
+
+    <details class="sec more" id="dMore"${ui.more?' open':''}>
+      <summary><span class="mt">더보기</span><span class="ms">${esc(s.stage)} · 등급 ${s.grade==='-'?'미정':esc(s.grade)} · 상담 ${s.logs.filter(l=>!isSys(l)).length}건 · 계약 가능성 ${dealScore(s).score}</span></summary>
+      <div class="morebody">
     <div class="sec"><div class="sechead"><h3>임대차 보호 확인</h3><button class="btn" data-act="lawOpen" data-id="${esc(s.id)}">확인하기</button></div>
       <p class="unit" style="margin:0;font-size:13px">${esc(lawSumTxt(s))}</p></div>
 
@@ -1363,9 +1387,6 @@ function renderDetail(){
         ${i.max?`<div class="rw"><i>10년이 되는 날</i><span>${fmtFull(i.max)}</span></div>`:''}</div>
         <div style="display:flex;gap:8px;margin:8px 0 0"><button class="btn" data-act="leaseGoogle">갱신 마감일 구글 캘린더</button><button class="btn" data-act="leaseIcs">캘린더 파일(.ics)</button></div>
         <p class="unit" style="margin:8px 0 0;font-size:12px">임차인은 임대차 종료 6개월 전부터 1개월 전까지 계약 갱신을 요구할 수 있고, 최초 계약부터 전체 10년까지 가능해요. 건물주가 같은 기간(종료 6개월 전~1개월 전)에 갱신 거절이나 조건 변경을 알리지 않으면 같은 조건으로 다시 계약한 것으로 봐요(묵시적 갱신). 참고용이니 중요한 건 계약서와 전문가에게 확인하세요.</p>`})()}</div>
-
-    <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
-      <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
 
     <div class="sec"><h3>진행 단계</h3>${stepper(s)}<div class="seg">
       ${STAGES.map(x=>`<button class="${s.stage===x?'on':''}" data-act="setStage" data-v="${x}">${x}</button>`).join('')}
@@ -1386,18 +1407,13 @@ ${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span
       ${GRADES.map(g=>`<button class="${s.grade===g?'on '+gClass(g):''}" data-act="setGrade" data-v="${g}">${g==='-'?'미정':g}</button>`).join('')}
     </div></div>
 
-    <div class="sec"><h3>정보</h3><div class="rows">
-      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
-      <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
-      <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
-      <div class="rw"><i>수정</i><span class="muted">${ago(s.updated)} · 등록 ${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
-    </div></div>
-
-    <div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>
+      </div>
+    </details>
 
     <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
   </div>`;
 }
+document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='dMore')ui.more=e.target.open},true);
 function updateTabs(){
   const n=todoShops().length, b=$('#tabBadge');
   if(b){b.hidden=!n;b.textContent=n}
