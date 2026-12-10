@@ -343,7 +343,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.38</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.39</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -460,7 +460,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.38 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.39 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -615,6 +615,15 @@ const premiumTxt=m=>!isNum(m)?'-':m===0?'무권리':won(m);
 const rentTxt=m=>isNum(m)?(m===0?'0':won(m)):'-';
 function jeonse(s){return isNum(s.deposit)&&isNum(s.rent)?s.deposit+s.rent*100:null} /* 환산보증금 = 보증금 + 월세×100 */
 function perPyeong(s){return isNum(s.rent)&&isNum(s.pyeong)&&s.pyeong>0?Math.round(s.rent/s.pyeong*10)/10:null}
+/* 평당 월세를 내가 등록한 다른 후보들과 견줍니다 (샘플은 샘플끼리만, 비교할 상가가 2곳 이상일 때) */
+function ppCompare(s,pp){
+  if(pp===null) return '';
+  const o=shops.filter(x=>x.id!==s.id&&isSample(x)===isSample(s)).map(perPyeong).filter(v=>v!==null);
+  if(o.length<2) return '';
+  const avg=o.reduce((a,b)=>a+b,0)/o.length, pct=Math.round((pp/avg-1)*100), rank=o.filter(v=>v<pp).length+1;
+  const tot=o.length+1;
+  return '후보 '+tot+'곳 중 '+(rank===1?'가장 저렴':rank===tot?'가장 비쌈':rank+'번째로 저렴')+' · 평균 '+(Math.round(avg*10)/10)+'만 대비 '+(pct>0?'+':'')+pct+'%';
+}
 function ago(t){
   const d=Math.floor((Date.now()-t)/864e5);
   return d<=0?'오늘':d===1?'어제':d<30?d+'일 전':new Date(t).toLocaleDateString('ko-KR');
@@ -824,7 +833,7 @@ function renderDetail(){
       <div class="tile"><i>월세</i><b>${rentTxt(s.rent)}</b></div>
       <div class="tile"><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
       <div class="tile key"><i>환산보증금</i><b>${jj===null?'-':won(jj)}</b><small>보증금 + 월세×100</small></div>
-      <div class="tile key"><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b><small>월세 ÷ 전용면적</small></div>
+      <div class="tile key"><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b><small>${esc(ppCompare(s,pp)||'월세 ÷ 전용면적')}</small></div>
       <div class="tile"><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평':'-'}</b><small>${isNum(s.pyeong)?'약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡':''}</small></div>
     </div></div>
 
