@@ -179,7 +179,7 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .todo .late{color:var(--danger)}
 .todo.on .late{color:#ffd9d4}
 .more{padding:0}
-.more>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:14px 16px;position:relative}
+.more>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:16px;position:relative}
 .more>summary::-webkit-details-marker{display:none}
 .more>summary::after{content:"▾";position:absolute;right:16px;top:50%;margin-top:-10px;font-size:18px;color:var(--muted,#888);transition:transform .2s}
 .more[open]>summary::after{transform:rotate(180deg)}
@@ -775,7 +775,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.59</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.60</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -906,7 +906,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.59 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.60 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1374,7 +1374,7 @@ function renderDetail(){
     <div class="sec"><h3>메모</h3>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:'<span class="muted">메모가 없어요. 수정에서 남길 수 있어요.</span>'}</div>
 
     <details class="sec more" id="dMore"${ui.more?' open':''}>
-      <summary><span class="mt">더보기</span><span class="ms">${esc(s.stage)} · 등급 ${s.grade==='-'?'미정':esc(s.grade)} · 상담 ${s.logs.filter(l=>!isSys(l)).length}건 · 계약 가능성 ${dealScore(s).score}</span></summary>
+      <summary><span class="mt">더보기</span></summary>
       <div class="morebody">
     <div class="sec"><div class="sechead"><h3>임대차 보호 확인</h3><button class="btn" data-act="lawOpen" data-id="${esc(s.id)}">확인하기</button></div>
       <p class="unit" style="margin:0;font-size:13px">${esc(lawSumTxt(s))}</p></div>
