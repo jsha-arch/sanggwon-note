@@ -1,6 +1,6 @@
 /* 상가노트 서비스 워커: 화면 파일만 저장해 두어 인터넷이 약해도 앱이 열리게 합니다.
    상가 데이터는 여기에 저장하지 않습니다(브라우저 저장소에만 있음). 구글 시트 통신은 항상 인터넷으로 직접 합니다. */
-const CACHE = 'sanggwon-note-shell-v60';
+const CACHE = 'sanggwon-note-shell-v61';
 const SHELL = ['./vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
