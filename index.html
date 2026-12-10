@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.34</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.35</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -336,6 +336,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
           <option value="rent">월세 낮은순</option>
           <option value="next">다음 상담일순</option>
           <option value="score">계약 가능성 높은순</option>
+          <option value="near">가까운 순 (내 위치)</option>
         </select>
       </div>
     </header>
@@ -439,7 +440,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.34 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.35 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -529,6 +530,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <p style="margin:0 0 10px"><b>입력해도 되는 정보</b><br>상가 정보와 업무에 필요한 임대인·중개사의 이름·연락처, 상담 메모.</p>
     <p style="margin:0 0 10px"><b>입력하지 마세요</b><br>주민등록번호, 계좌번호, 카드번호, 건강·종교 등 민감한 정보.</p>
     <p style="margin:0 0 10px"><b>고객 정보를 넣을 때</b><br>상담 고객의 이름·연락처 등을 넣는다면 그 고객에게 수집·이용 동의를 먼저 받아야 합니다. 동의 받은 정보만 입력하세요.</p>
+    <p style="margin:0 0 10px"><b>가까운 순 정렬</b><br>목록을 "가까운 순"으로 정렬할 때만 브라우저의 위치 허용을 요청합니다. 내 위치는 거리 계산에만 쓰고 저장하거나 어디로도 보내지 않습니다.</p>
     <p style="margin:0 0 10px"><b>지도 보기</b><br>지도를 처음 열 때 동의하면, 상가 주소만 OpenStreetMap(무료 지도·위치 검색)으로 보내 위치를 찾습니다. 상가 이름·연락처·메모·사진은 보내지 않고, 찾은 위치는 이 기기에만 저장합니다.</p>
     <p style="margin:0 0 10px"><b>삭제</b><br>상가를 삭제하면 이 기기에서 지워지고, 시트를 연결해 두었다면 다음 동기화 때 시트에서도 지워집니다. 시트의 버전 기록과 내려받은 백업 파일은 직접 정리하세요.</p>
     <p class="unit" style="font-size:12px;margin:0">현재는 시험 운영 중입니다. 정식 개인정보 처리방침과 이용약관은 유료 판매 전에 공개됩니다.</p>
@@ -652,7 +654,28 @@ function save(){
 }
 
 /* ── 화면 상태 ── */
-const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false};
+const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false,here:null};
+/* 가까운 순: 내 위치(이 기기 안에서만 사용, 저장·전송 안 함)와 지도에서 찾아 둔 상가 위치 사이의 직선거리 */
+function distKm(s){
+  const g=geo[geoQ(s.addr)];if(!ui.here||!Array.isArray(g)) return null;
+  const rad=x=>x*Math.PI/180,dLa=rad(g[0]-ui.here[0]),dLo=rad(g[1]-ui.here[1]);
+  const a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(rad(ui.here[0]))*Math.cos(rad(g[0]))*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*6371*Math.asin(Math.sqrt(a));
+}
+const distTxt=km=>km<0.995?Math.round(km*100)*10+'m':(Math.round(km*10)/10)+'km';
+function nearCancel(){ui.sort='recent';$('#sort').value='recent';render()}
+function nearStart(){
+  if(!navigator.geolocation){toast('이 기기는 위치 기능을 지원하지 않아요');nearCancel();return}
+  toast('내 위치를 찾는 중…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    ui.here=[p.coords.latitude,p.coords.longitude];
+    const have=shops.filter(s=>Array.isArray(geo[geoQ(s.addr)])).length;
+    if(!have) toast('거리를 재려면 지도를 한 번 열어 상가 주소의 위치를 찾아 두세요');
+    else if(have<shops.length) toast('위치를 아는 '+have+'곳만 거리순이에요. 나머지는 지도를 열면 찾아요');
+    render();
+  },err=>{toast(err&&err.code===1?'위치 허용이 꺼져 있어요. 브라우저 설정에서 위치를 허용해 주세요':'내 위치를 찾지 못했어요');nearCancel()},
+  {enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+}
 /* 챙길 상가 = 다음 상담일이 지났거나 7일 이내 */
 const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const n=nextDate(s);return n&&n<=lim})};
 const gradeRank={A:0,B:1,C:2,'-':3};
@@ -672,6 +695,7 @@ function visible(){
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
   else if(ui.sort==='rent') a.sort((x,y)=>(isNum(x.rent)?x.rent:1e12)-(isNum(y.rent)?y.rent:1e12)||byRecent(x,y));
   else if(ui.sort==='score') a.sort((x,y)=>dealScore(y).score-dealScore(x).score||byRecent(x,y));
+  else if(ui.sort==='near'){const d=new Map(a.map(s=>[s.id,distKm(s)]));a.sort((x,y)=>(d.get(x.id)===null?1e9:d.get(x.id))-(d.get(y.id)===null?1e9:d.get(y.id))||byRecent(x,y))}
   else if(ui.sort==='next') a.sort((x,y)=>(nextDate(x)||'9999').localeCompare(nextDate(y)||'9999')||byRecent(x,y));
   else a.sort(byRecent);
   return a;
@@ -706,7 +730,8 @@ function renderList(){
   }
   el.innerHTML=a.map(s=>{
     const pp=perPyeong(s);
-    const meta=[s.floor,isNum(s.pyeong)?s.pyeong+'평':'',pp!==null?'평당 월세 '+pp+'만':'',ago(s.updated)].filter(Boolean).join(' · ');
+    const dk=ui.sort==='near'?distKm(s):null;
+    const meta=[dk!==null?'내 위치에서 '+distTxt(dk):'',s.floor,isNum(s.pyeong)?s.pyeong+'평':'',pp!==null?'평당 월세 '+pp+'만':'',ago(s.updated)].filter(Boolean).join(' · ');
     return `<div class="card${ui.sel===s.id?' sel':''}" role="button" tabindex="0" data-act="open" data-id="${esc(s.id)}">
       ${s.photo?`<img class="ph" alt="" src="${s.photo}">`:''}<div class="crow">
       <div class="grade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</div>
@@ -1749,7 +1774,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();openDetail(e.target.dataset.id)}
 });
 $('#q').addEventListener('input',e=>{ui.q=e.target.value.trim();render()});
-$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;if(ui.sort==='near')nearStart();else render()});
 $('#form').addEventListener('submit',submitForm);
 $('#logForm').addEventListener('submit',submitLog);
 ['deposit','rent','premium'].forEach(k=>F(k).addEventListener('input',()=>hint(k)));
