@@ -180,6 +180,7 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .todo.on .late{color:#ffd9d4}
 #menuShop{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 #menuShop[hidden]{display:none}
+#menuShop .btn.dim{opacity:.6}
 .mhead{font-size:13px;font-weight:800;color:var(--muted);padding:2px 2px 0}
 #subBody .sec{margin-bottom:0}
 .more{padding:0}
@@ -779,7 +780,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.62</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.63</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -916,7 +917,7 @@ next();
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
     <div id="menuShop" hidden></div>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.62 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.63 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1428,8 +1429,20 @@ function subRender(){
 function subOpen(k){subKind=k;$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
 function menuShopRender(){
   const box=$('#menuShop'),s=shops.find(x=>x.id===ui.sel),g=$('#menuLawGlobal');
-  if(!s){box.hidden=true;box.innerHTML='';if(g)g.hidden=false;return}
   if(g)g.hidden=true;
+  if(!s){
+    const n=(title,small)=>'<button class="btn dim" data-act="subNeed">'+title+'<small>'+small+'</small></button>';
+    box.hidden=false;
+    box.innerHTML='<div class="mhead">상가별 항목 · 상가를 먼저 열어 주세요</div>'
+      +'<button class="btn" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지 확인해요. 상가를 열고 누르면 그 상가 값이 자동으로 들어가요.</small></button>'
+      +n('계약 기간','상가를 열고 누르면 계약 시작·종료일과 갱신 요구 기간이 보여요')
+      +n('진행 단계','상가를 열고 누르면 단계를 바꿀 수 있어요')
+      +n('계약 가능성','상가를 열고 누르면 점수가 보여요')
+      +n('상담 이력','상가를 열고 누르면 기록을 보고 남길 수 있어요')
+      +n('후보 등급','상가를 열고 누르면 A·B·C를 고를 수 있어요')
+      +n('메모','상가를 열고 누르면 메모가 보여요');
+    return;
+  }
   const nl=s.logs.filter(l=>!isSys(l)).length,ds=dealScore(s),li=leaseInfo(s);
   const b=(act,extra,title,small)=>'<button class="btn" data-act="'+act+'" '+extra+'>'+title+'<small>'+esc(small)+'</small></button>';
   box.hidden=false;
@@ -2532,6 +2545,7 @@ document.addEventListener('click',e=>{
     case 'delLog':deleteLog();break;
     case 'menu':updateNotifBtn();menuShopRender();$('#menuDlg').showModal();break;
     case 'subOpen':subOpen(b.dataset.v);break;
+    case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
