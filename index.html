@@ -213,6 +213,10 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
   #printArea .pr-log{margin:0 0 6px;padding:0 0 5px;border-bottom:1px dotted #bbb;break-inside:avoid}
   #printArea .pr-memo{white-space:pre-wrap}
   #printArea .pr-foot{margin-top:16px;color:#666;font-size:9pt}
+  #printArea .pr-cmp th,#printArea .pr-cmp td{width:auto;font-size:10pt}
+  #printArea .pr-cmp tbody th{width:20%}
+  #printArea .pr-cmp thead th{background:#e6e6e6;text-align:center}
+  #printArea .pr-cmp td.pr-best{font-weight:800;background:#e3f1ec}
 }
 .fld input[type=date]{width:100%;min-height:46px;border:1px solid #d5d0c2;border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
 #logDlg .seg button{flex:1;white-space:nowrap}
@@ -349,7 +353,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.46</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.47</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -480,7 +484,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.46 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.47 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -491,6 +495,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
     <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
     <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
+    <button class="btn" data-act="exportCsv">엑셀 파일로 내려받기<small>상가 목록을 엑셀(.csv)로 저장해요. 보고용·정리용이에요 (샘플 제외).</small></button>
     <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
     <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
     <button class="btn" data-act="planOpen">요금제 보기<small>무료(상가 10곳까지)와 프로 요금제 비교. 결제는 아직 시험 모드예요.</small></button>
@@ -1282,6 +1287,31 @@ function exportData(){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   toast('백업 파일을 내려받았어요');
 }
+/* 엑셀(CSV): 샘플 제외한 상가 목록. 한글이 깨지지 않게 UTF-8 BOM을 붙이고, 수식으로 읽히는 글자(=,+,-,@)는 앞에 ' 를 붙여 막습니다. */
+function csvCell(v){
+  let t=v===null||v===undefined?'':String(v);
+  if(/^[=+\-@\t\r]/.test(t)&&!/^-?\d+(\.\d+)?$/.test(t)) t="'"+t;
+  if(/^0\d{8,}$/.test(t)) t='\t'+t;
+  return /[",\r\n\t]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
+}
+function csvText(list){
+  const H=['상가명','주소','층','전용면적(평)','보증금(만원)','월세(만원)','권리금(만원)','환산보증금(만원)','평당 월세(만원)','진행 단계','후보 등급','별표','담당','연락처','계약 시작','계약 종료','다음 상담','상담 기록(건)','메모','등록일','수정일'];
+  const ymdOf=ms=>isNum(ms)?ymd(new Date(ms)):'';
+  const rows=list.map(s=>{const jj=jeonse(s),pp=perPyeong(s);return [
+    s.name,s.addr,s.floor,s.pyeong,s.deposit,s.rent,s.premium,jj===null?'':jj,pp===null?'':pp,s.stage,s.grade==='-'?'미정':s.grade,s.star?'★':'',
+    s.contact,s.phone,s.leaseStart,s.leaseEnd,nextDate(s)||'',s.logs.filter(l=>!isSys(l)).length,s.memo.replace(/\r?\n/g,' / '),ymdOf(s.created),ymdOf(s.updated)]});
+  return '﻿'+[H,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+function exportCsv(){
+  const list=shops.filter(s=>!isSample(s)).sort((x,y)=>y.updated-x.updated);
+  if(!list.length){toast('내보낼 상가가 없어요 (샘플은 빼고 내보내요)');return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csvText(list)],{type:'text/csv;charset=utf-8'}));
+  a.download='상가노트_목록_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('엑셀 파일(상가 '+list.length+'곳)을 내려받았어요');
+}
 function importData(file){
   const r=new FileReader();
   r.onload=()=>{
@@ -1806,6 +1836,31 @@ const CMP_ROWS=[
   {k:'다음 상담',t:s=>nextDate(s)?fmtD(nextDate(s)):'-'},
   {k:'상담 기록',t:s=>s.logs.filter(l=>!isSys(l)).length+'건'}
 ];
+/* 비교표 인쇄·PDF: 비교 중인 상가를 한 장 표로 (주소·연락처·계약 기간·사진 한 장 포함) */
+function cmpPrintHtml(sel){
+  const best=r=>{if(!r.v)return sel.map(()=>false);const vals=sel.map(r.v),ok=vals.filter(isNum);
+    if(ok.length>=2&&Math.min(...ok)!==Math.max(...ok)){const m=r.best==='lo'?Math.min(...ok):Math.max(...ok);return vals.map(x=>x===m)}return sel.map(()=>false)};
+  const extra=[
+    {k:'주소',t:s=>esc(s.addr)},
+    {k:'담당 · 연락처',t:s=>esc([s.contact,s.phone].filter(Boolean).join(' · ')||'-')}
+  ];
+  const tail=[{k:'계약 기간',t:s=>s.leaseEnd?esc((s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(s.leaseEnd)):'-'}];
+  const row=(r,m)=>'<tr><th>'+r.k+'</th>'+sel.map((s,i)=>'<td'+(m&&m[i]?' class="pr-best"':'')+'>'+r.t(s)+'</td>').join('')+'</tr>';
+  const photos='<tr><th>사진</th>'+sel.map(s=>{const p=allPhotos(s)[0];return '<td>'+(p?'<img alt="" src="'+p+'" style="width:100%;max-height:38mm;object-fit:cover">':'-')+'</td>'}).join('')+'</tr>';
+  return '<h1>상가 비교표</h1><p class="pr-sub">'+sel.length+'곳 비교 · '+esc(new Date().toLocaleDateString('ko-KR'))+'</p>'
+    +'<table class="pr-cmp"><thead><tr><th></th>'+sel.map(s=>'<th>'+(s.star?'★ ':'')+esc(s.name)+'</th>').join('')+'</tr></thead><tbody>'
+    +photos+extra.map(r=>row(r)).join('')+CMP_ROWS.map(r=>row(r,best(r))).join('')+tail.map(r=>row(r)).join('')+'</tbody></table>'
+    +'<div class="pr-foot">굵게 표시한 칸이 비교한 상가 중 가장 유리한 값이에요(비용은 낮을수록, 가능성은 높을수록). 환산 보증금 = 보증금 + 월세×100. 상가노트에서 출력 · 참고용 자료입니다.</div>';
+}
+function cmpPrint(){
+  const sel=cmp.ids.map(id=>shops.find(s=>s.id===id)).filter(Boolean);
+  if(sel.length<2)return;
+  const a=$('#printArea'); a.innerHTML=cmpPrintHtml(sel);
+  const t=document.title; document.title='상가 비교표';
+  const done=()=>{document.title=t;a.innerHTML='';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>window.print(),80);
+}
 function cmpRender(){
   cmp.ids=cmp.ids.filter(id=>shops.some(s=>s.id===id));
   const body=$('#cmpBody'), foot=$('#cmpFoot'), st=body.scrollTop;
@@ -1832,7 +1887,7 @@ function cmpRender(){
   }).join('');
   body.innerHTML=`<table class="cmp"><thead><tr><th></th>${sel.map(s=>`<th><button class="cmpname" data-act="cmpShop" data-id="${esc(s.id)}">${esc(s.name)}</button></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <p class="unit" style="font-size:12px;margin:0">초록색은 비교한 상가 중 가장 유리한 값이에요 (비용은 낮을수록, 가능성은 높을수록). 상가 이름을 누르면 상세로 갑니다. 환산 보증금 = 보증금 + 월세×100.</p>`;
-  foot.innerHTML='<button class="btn" data-act="cmpBack">다시 고르기</button><button class="btn primary" data-act="cmpClose">닫기</button>';
+  foot.innerHTML='<button class="btn" data-act="cmpBack">다시 고르기</button><button class="btn" data-act="cmpPrint">인쇄·PDF</button><button class="btn primary" data-act="cmpClose">닫기</button>';
   body.scrollTop=0;
 }
 /* ── 프로 시험 결제 (토스페이먼츠 시험 모드: 실제 돈은 나가지 않아요) ── */
@@ -2064,6 +2119,8 @@ document.addEventListener('click',e=>{
     case 'refreshApp':refreshApp();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
     case 'export':$('#menuDlg').close();exportData();break;
+    case 'exportCsv':$('#menuDlg').close();exportCsv();break;
+    case 'cmpPrint':cmpPrint();break;
     case 'import':$('#file').click();break;
     case 'syncNow':if(sync.url&&sync.token)doSync(true);else openSync();break;
     case 'syncSetup':$('#menuDlg').close();if(HOSTED)toast('이 주소에서는 구글 로그인으로 자동 연결돼 있어요');else openSync();break;
