@@ -339,7 +339,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-ico{font-size:22px}
 #intro .in-form{display:flex;flex-direction:column;gap:12px}
 #intro .in-form label{display:block;font-size:13px;font-weight:700;color:#444}
-#intro .in-form label input,#intro .in-form label textarea{display:block;margin-top:5px;font-weight:400}
+#intro .in-form label:not(.in-agree) input,#intro .in-form label textarea{display:block;margin-top:5px;font-weight:400}
 #intro .in-form label i{color:#e8730c;font-style:normal}
 #intro .in-form input,#intro .in-form textarea{border:1px solid #ddd;border-radius:10px;padding:12px;font-size:16px;font-family:inherit;background:#fff;min-width:0;width:100%;box-sizing:border-box}
 #intro .in-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -349,6 +349,15 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-mine .in-warn{color:#c0392b}
 #intro .in-del{position:absolute;right:10px;top:10px;border:1px solid #ddd;background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;color:#c0392b}
 #intro .in-price.me{background:#2a5d8f}
+#intro .in-price.ex{background:#8a8a8a}
+#intro .in-price.ex::after{border-top-color:#8a8a8a}
+#intro .in-mine.other{border-color:#eee}
+#intro .in-mine.other{padding-right:12px}
+#intro .in-tel{align-self:flex-start;margin-top:6px;display:inline-block;padding:8px 12px;border-radius:10px;background:#eef7f4;color:#0f6b5c;font-weight:800;font-size:14px;text-decoration:none}
+#intro .in-lb{font-size:14px;color:#555;font-weight:600;white-space:nowrap}
+#intro .in-search label input[type=date]{margin-left:auto;font-size:15px}
+#intro .in-agree{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;font-weight:400!important;font-size:12.5px!important;color:#555!important;line-height:1.5}
+#intro .in-agree input{width:20px!important;height:20px;margin:2px 0 0!important;flex:none}
 #intro .in-price.me::after{border-top-color:#2a5d8f}
 #intro .in-pill{cursor:pointer;border:1px solid #ddd;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:#fff}
 #intro .in-seg{display:flex;border-bottom:1px solid #e4e4e4;margin:0 -24px 12px}
@@ -514,20 +523,21 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <section class="in-s in-page" id="inRent" hidden>
     <div class="in-ph"><h2>단기임대</h2><button class="in-pill" data-in="rentnew">+ 내놓기</button></div>
         <div class="in-seg in-seg2"><button class="on" data-in="rview" data-v="list">목록</button><button data-in="rview" data-v="map">🗺️ 지도</button></div>
-    <div id="inRentList"><div id="inMine" hidden></div><div class="in-search">
-      <label><span>📍</span><input type="text" placeholder="어느 지역에서 열까요?" aria-label="지역"></label>
-      <label><span>📅</span><input type="text" placeholder="언제 쓰실 건가요?" aria-label="기간"></label>
-      <button class="in-find" data-in="soon" data-n="단기 상가 찾기">단기 상가 찾기</button>
-    </div>
-    <div class="in-banner"><b>팝업스토어도 단기 상가로 가볍게</b><span>보증금 부담은 줄이고, 며칠부터 몇 달까지 짧게 시작해요</span><i>🛍️</i></div>
-    <div class="in-rh"><b>최근 관심있게 보신 상가예요!</b><button data-in="soon" data-n="더보기">더보기</button></div>
-    <p class="in-sample">아래는 화면 구성을 보여 드리는 <b>예시</b>예요. 실제 매물이 아닙니다.</p>
-    <div class="in-rc"><div class="in-rimg" style="background:linear-gradient(135deg,#a45a8f,#e4a8cf)">🏬<span>📍 서울시 성동구 성수동</span></div><b>(예시) 성수 팝업 1층 18평</b><small>1일 단위 · 최소 7일</small><em>일 18만원~</em></div></div>
-    <div id="inRentMap" hidden><div id="inMapBox"></div><p class="in-sample" style="margin:8px 0 0">지도 위 위치와 가격은 화면 구성을 보여 드리는 <b>예시</b>예요. 실제 매물이 아닙니다.</p></div>
+    <div id="inRentList"><div id="inMine" hidden></div>
+      <div class="in-search">
+        <label><span>📍</span><input id="rsQ" type="search" placeholder="어느 지역에서 열까요? (예: 성수, 강남)" aria-label="지역"></label>
+        <label><span>📅</span><b class="in-lb">쓰실 첫날</b><input id="rsD" type="date" aria-label="쓰실 첫날"></label>
+        <button class="in-find" data-in="rfind">단기 상가 찾기</button>
+      </div>
+      <div class="in-banner"><b>팝업스토어도 단기 상가로 가볍게</b><span>보증금 부담은 줄이고, 며칠부터 몇 달까지 짧게 시작해요</span><i>🛍️</i></div>
+      <div class="in-rh"><b id="rsTitle">올라온 단기 상가</b><button data-in="rall" id="rsAll" hidden>전체 보기</button></div>
+      <p class="in-sample" id="rsNote"></p>
+      <div id="rsList"></div></div>
+    <div id="inRentMap" hidden><div id="inMapBox"></div><p class="in-sample" id="rmNote" style="margin:8px 0 0"></p></div>
   </section>
   <section class="in-s in-page" id="inRentNew" hidden>
     <div class="in-ph"><h2>단기임대 내놓기</h2><button class="in-pill" data-in="go" data-to="inRent">닫기</button></div>
-    <p class="in-sample">쓰지 않는 시간의 상가를 짧게 빌려줄 때 올려요. 올린 내용은 <b>이 폰에만 저장</b>되고, 아직 다른 사람에게는 보이지 않아요.</p>
+    <p class="in-sample">쓰지 않는 시간의 상가를 짧게 빌려줄 때 올려요. 올리면 상가노트를 쓰는 <b>모든 사람에게 공개</b>돼요.</p>
     <form class="in-form" id="rnForm" autocomplete="off">
       <label>상가 이름 <i>*</i><input name="t" maxlength="40" placeholder="예) 성수동 1층 코너 상가"></label>
       <label>주소 <i>*</i><input name="addr" maxlength="80" placeholder="예) 서울 성동구 성수동2가 300"></label>
@@ -538,6 +548,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
       <label>최소 며칠부터?<input name="min" type="number" inputmode="numeric" min="1" placeholder="7"></label>
       <label>연락처<input name="tel" type="tel" maxlength="20" placeholder="010-0000-0000"></label>
       <label>한마디<textarea name="memo" rows="3" maxlength="200" placeholder="예) 유리 외벽, 전기 넉넉, 팝업스토어 환영"></textarea></label>
+      <input name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <label class="in-agree"><input name="agree" type="checkbox"><span>입력한 <b>상가 이름·주소·평수·요금·연락처·한마디</b>가 상가노트를 쓰는 모든 사람에게 보이는 것에 동의해요. 올린 글은 언제든 직접 삭제할 수 있고, 마지막 날이 지나거나 90일이 지나면 자동으로 내려가요.</span></label>
       <button type="submit" class="in-find">올리기</button>
     </form>
   </section>
@@ -557,42 +569,120 @@ function canNotif(){return 'Notification' in window&&'serviceWorker' in navigato
 function show(id){['inWelcome','inNotif','inHub','inBun','inRent','inRentNew'].forEach(function(x){document.getElementById(x).hidden=(x!==id)});
   var nav=document.getElementById('inNav');nav.hidden=!/^in(Hub|Bun|Rent|RentNew)$/.test(id);
   [].forEach.call(nav.querySelectorAll('[data-to]'),function(b){b.classList.toggle('on',b.getAttribute('data-to')===(id==='inRentNew'?'inRent':id))});
-  if(id==='inRent')drawMine();
+  if(id==='inRent')loadRents();
   var s=document.getElementById(id);if(s)s.scrollTop=0;I.hidden=false;I.classList.remove('out')}
 var rmap=null;
-var MK='sanggwon-note.myrents',mineLayer=null;
-function myRents(){try{var a=JSON.parse(localStorage.getItem(MK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
-function saveRents(a){try{localStorage.setItem(MK,JSON.stringify(a))}catch(e){if(window.toast)toast('저장 공간이 부족해요')}}
-function feeTxt(r){return '일 '+r.fee+'만원'}
-function drawMine(){
-  var box=document.getElementById('inMine'),a=myRents();box.innerHTML='';box.hidden=!a.length;
-  if(a.length){
-    var h=document.createElement('div');h.className='in-rh';var hb=document.createElement('b');hb.textContent='내가 올린 상가 ('+a.length+')';h.appendChild(hb);box.appendChild(h);
-    a.forEach(function(r){
-      var c=document.createElement('div');c.className='in-mine';
-      var n=document.createElement('b');n.textContent=r.t;
-      var l=document.createElement('small');l.textContent=r.addr+(r.py?' · '+r.py+'평':'');
-      var p=document.createElement('em');p.textContent=feeTxt(r)+(r.min?' · 최소 '+r.min+'일':'');
-      var d=document.createElement('small');d.textContent=(r.from||r.to)?((r.from||'')+' ~ '+(r.to||'')):'';
-      var s=document.createElement('small');s.className='in-warn';s.textContent=r.ll?'':'지도에서 위치를 못 찾았어요 (주소를 다시 확인해 주세요)';
-      var x=document.createElement('button');x.type='button';x.className='in-del';x.textContent='삭제';
-      x.addEventListener('click',function(){if(!confirm('"'+r.t+'" 을(를) 삭제할까요?'))return;saveRents(myRents().filter(function(q){return q.id!==r.id}));drawMine();drawMineMap()});
-      c.appendChild(n);c.appendChild(l);c.appendChild(p);if(d.textContent)c.appendChild(d);if(s.textContent)c.appendChild(s);
-      if(r.memo){var m=document.createElement('small');m.textContent=r.memo;c.appendChild(m)}
-      c.appendChild(x);box.appendChild(c);
-    });
-  }
+var RENT_URL='https://script.google.com/macros/s/AKfycbxs3A7aJotHGBdfKkGTPchHg00JoETjZW9dnMw5uEXMtTdrmisSv5859Nb7_AnjQCJ9/exec';
+var KEYK='sanggwon-note.rentkey',IDSK='sanggwon-note.myids';
+var RENTS=[],rentsOk=false,rentFilter=null,pinLayer=null,rentLoading=false;
+function devKey(){
+  var k=localStorage.getItem(KEYK);
+  if(!k||k.length<16){var a=new Uint8Array(24);crypto.getRandomValues(a);k=[].map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('');try{localStorage.setItem(KEYK,k)}catch(e){}}
+  return k;
 }
-function drawMineMap(){
-  if(!rmap||!mineLayer)return;mineLayer.clearLayers();
-  myRents().forEach(function(r){
-    if(!r.ll)return;
-    var el=document.createElement('div');el.className='mpop';
+function myIds(){try{var a=JSON.parse(localStorage.getItem(IDSK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function setMyIds(a){try{localStorage.setItem(IDSK,JSON.stringify(a.slice(-50)))}catch(e){}}
+function rentPost(o){
+  return fetch(RENT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()});
+}
+function say(m){if(window.toast)toast(m)}
+function feeTxt(r){return '하루 '+r.fee+'만원'}
+function rentMatch(r){
+  var f=rentFilter;if(!f)return true;
+  if(f.q){
+    var hay=(r.t+' '+r.addr+' '+r.memo).toLowerCase();
+    var ok=f.q.toLowerCase().split(/\s+/).every(function(w){return !w||hay.indexOf(w)>=0});
+    if(!ok)return false;
+  }
+  if(f.date){if(r.from&&r.from>f.date)return false;if(r.to&&r.to<f.date)return false}
+  return true;
+}
+function telHref(t){var d=String(t||'').replace(/[^0-9+]/g,'');return d?'tel:'+d:''}
+function rentCard(r,mine){
+  var c=document.createElement('div');c.className='in-mine'+(mine?'':' other');
+  var n=document.createElement('b');n.textContent=r.t;c.appendChild(n);
+  var l=document.createElement('small');l.textContent=r.addr+(r.py?' · '+r.py+'평':'');c.appendChild(l);
+  var p=document.createElement('em');p.textContent=feeTxt(r)+(r.min?' · 최소 '+r.min+'일':'');c.appendChild(p);
+  if(r.from||r.to){var d=document.createElement('small');d.textContent='빌려줄 수 있는 날: '+(r.from||'')+' ~ '+(r.to||'');c.appendChild(d)}
+  if(r.memo){var m=document.createElement('small');m.textContent=r.memo;c.appendChild(m)}
+  if(mine){
+    if(!r.ll){var w=document.createElement('small');w.className='in-warn';w.textContent='지도에서 위치를 못 찾았어요 (주소를 다시 확인해 주세요)';c.appendChild(w)}
+    var x=document.createElement('button');x.type='button';x.className='in-del';x.textContent='삭제';
+    x.addEventListener('click',function(){delRent(r)});c.appendChild(x);
+  }else{
+    var h=telHref(r.tel);
+    if(h){var a=document.createElement('a');a.className='in-tel';a.href=h;a.textContent='📞 '+r.tel;c.appendChild(a)}
+  }
+  return c;
+}
+function renderRents(){
+  var ids=myIds(),mine=RENTS.filter(function(r){return ids.indexOf(r.id)>=0});
+  var box=document.getElementById('inMine');box.innerHTML='';box.hidden=!mine.length;
+  if(mine.length){
+    var h=document.createElement('div');h.className='in-rh';var hb=document.createElement('b');hb.textContent='내가 올린 상가 ('+mine.length+')';h.appendChild(hb);box.appendChild(h);
+    mine.forEach(function(r){box.appendChild(rentCard(r,true))});
+  }
+  var others=RENTS.filter(function(r){return ids.indexOf(r.id)<0&&rentMatch(r)});
+  var list=document.getElementById('rsList'),note=document.getElementById('rsNote'),title=document.getElementById('rsTitle');
+  list.innerHTML='';
+  document.getElementById('rsAll').hidden=!rentFilter;
+  title.textContent=rentFilter?('찾은 단기 상가 '+others.length+'곳'):('올라온 단기 상가 '+others.length+'곳');
+  if(!rentsOk){note.textContent='목록을 불러오지 못했어요. 인터넷을 확인하고 「단기 상가 찾기」를 다시 눌러 주세요.';return}
+  if(!RENTS.length){
+    note.textContent='아직 올라온 상가가 없어요. 오른쪽 위 「+ 내놓기」로 첫 번째 상가를 올려 보세요! 아래는 화면 예시예요.';
+    var ex=document.createElement('div');ex.className='in-mine other';
+    ex.innerHTML='<b></b><small></small><em></em>';
+    ex.children[0].textContent='(예시) 성수 팝업 1층 18평';ex.children[1].textContent='서울 성동구 성수동 · 18평';ex.children[2].textContent='하루 18만원 · 최소 7일';
+    list.appendChild(ex);return;
+  }
+  note.textContent=others.length?'':(rentFilter?'조건에 맞는 상가가 없어요. 지역이나 날짜를 바꿔 보세요.':(mine.length?'다른 사람이 올린 상가는 아직 없어요.':''));
+  others.forEach(function(r){list.appendChild(rentCard(r,false))});
+}
+function drawMap(){
+  if(!rmap||!pinLayer)return;pinLayer.clearLayers();
+  var ids=myIds(),pts=[],items=RENTS.filter(rentMatch).filter(function(r){return r.ll});
+  items.forEach(function(r){
+    var me=ids.indexOf(r.id)>=0,el=document.createElement('div');el.className='mpop';
     var n=document.createElement('b');n.textContent=r.t;
-    var s=document.createElement('small');s.textContent=feeTxt(r)+(r.min?' · 최소 '+r.min+'일':'')+' · 내가 올림';
+    var s=document.createElement('small');s.textContent=feeTxt(r)+(r.min?' · 최소 '+r.min+'일':'')+(me?' · 내가 올림':'');
     el.appendChild(n);el.appendChild(s);
-    L.marker(r.ll,{icon:L.divIcon({className:'',iconSize:[70,30],iconAnchor:[35,34],popupAnchor:[0,-30],html:'<div class="in-price me">'+feeTxt(r)+'</div>'})}).bindPopup(el).addTo(mineLayer);
+    if(!me){var h=telHref(r.tel);if(h){var a=document.createElement('a');a.className='in-tel';a.href=h;a.textContent='📞 '+r.tel;el.appendChild(a)}}
+    L.marker(r.ll,{icon:L.divIcon({className:'',iconSize:[70,30],iconAnchor:[35,34],popupAnchor:[0,-30],html:'<div class="in-price'+(me?' me':'')+'">'+feeTxt(r).replace('하루 ','')+'</div>'})}).bindPopup(el).addTo(pinLayer);
+    pts.push(r.ll);
   });
+  var note=document.getElementById('rmNote');
+  if(!pts.length&&rentsOk&&!RENTS.length){
+    PINS.forEach(function(p){
+      var el=document.createElement('div');el.className='mpop';
+      var n=document.createElement('b');n.textContent='(예시) '+p[0];var s=document.createElement('small');s.textContent=p[1]+' · 최소 7일';
+      el.appendChild(n);el.appendChild(s);
+      L.marker([p[2],p[3]],{icon:L.divIcon({className:'',iconSize:[70,30],iconAnchor:[35,34],popupAnchor:[0,-30],html:'<div class="in-price ex">'+p[1].replace('~','').replace('일 ','')+'</div>'})}).bindPopup(el).addTo(pinLayer);
+      pts.push([p[2],p[3]]);
+    });
+    note.innerHTML='아직 올라온 상가가 없어서 <b>예시</b> 위치를 보여 드려요. 실제 매물이 아닙니다.';
+  }else{
+    note.textContent=rentsOk?(pts.length+'곳을 지도에 표시했어요'+(rentFilter?' (찾기 조건 적용 중)':'')):'목록을 불러오지 못했어요. 인터넷을 확인해 주세요.';
+  }
+  if(pts.length===1)rmap.setView(pts[0],15);
+  else if(pts.length)rmap.fitBounds(pts,{padding:[45,45],maxZoom:14});
+}
+async function loadRents(){
+  if(rentLoading)return;rentLoading=true;
+  if(!RENTS.length)document.getElementById('rsNote').textContent='목록을 불러오는 중이에요… (처음엔 몇 초 걸릴 수 있어요)';
+  try{
+    var r=await fetch(RENT_URL+'?act=list',{cache:'no-store'});var j=await r.json();
+    if(!j.ok)throw 0;RENTS=j.items||[];rentsOk=true;
+    var have=RENTS.map(function(x){return x.id});setMyIds(myIds().filter(function(i){return have.indexOf(i)>=0}));
+  }catch(e){rentsOk=false}
+  rentLoading=false;renderRents();
+  if(rmap&&!document.getElementById('inRentMap').hidden)setTimeout(function(){rmap.invalidateSize();drawMap()},60);
+}
+async function delRent(r){
+  if(!confirm('"'+r.t+'" 을(를) 삭제할까요? 모두에게서 사라져요.'))return;
+  var j=null;try{j=await rentPost({act:'del',id:r.id,key:devKey()})}catch(e){}
+  if(!j||!j.ok){say('삭제하지 못했어요. 인터넷을 확인하고 다시 해 주세요');return}
+  setMyIds(myIds().filter(function(i){return i!==r.id}));RENTS=RENTS.filter(function(x){return x.id!==r.id});
+  renderRents();drawMap();say('삭제했어요');
 }
 async function geoFind(addr){
   var q=String(addr).replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
@@ -602,26 +692,36 @@ async function geoFind(addr){
 async function submitRent(f){
   var g=function(k){return (f.elements[k].value||'').trim()};
   var t=g('t'),addr=g('addr'),fee=Number(g('fee'));
-  if(!t){if(window.toast)toast('상가 이름을 적어 주세요');f.elements.t.focus();return}
-  if(!addr){if(window.toast)toast('주소를 적어 주세요');f.elements.addr.focus();return}
-  if(!(fee>0)){if(window.toast)toast('하루 요금을 적어 주세요');f.elements.fee.focus();return}
+  if(f.elements.hp.value)return;
+  if(!t){say('상가 이름을 적어 주세요');f.elements.t.focus();return}
+  if(!addr){say('주소를 적어 주세요');f.elements.addr.focus();return}
+  if(!(fee>0)){say('하루 요금을 적어 주세요');f.elements.fee.focus();return}
   var from=g('from'),to=g('to');
-  if(from&&to&&to<from){if(window.toast)toast('마지막 날이 첫날보다 빠를 수 없어요');return}
+  if(from&&to&&to<from){say('마지막 날이 첫날보다 빠를 수 없어요');return}
+  if(!f.elements.agree.checked){say('공개 동의에 체크해 주세요');return}
   var ll=null;
   if(localStorage.getItem('sanggwon-note.geook')||confirm('지도에 표시하려고 입력한 "주소"만 OpenStreetMap(무료 위치 검색)에 보내 위치를 찾아요.\n이름·연락처·한마디는 보내지 않아요.\n계속할까요? (취소하면 지도 없이 목록에만 올라가요)')){
     try{localStorage.setItem('sanggwon-note.geook','1')}catch(e){}
-    var btn=f.querySelector('.in-find');btn.disabled=true;btn.textContent='위치 찾는 중…';
-    ll=await geoFind(addr);btn.disabled=false;btn.textContent='올리기';
+    var b0=f.querySelector('.in-find');b0.disabled=true;b0.textContent='위치 찾는 중…';
+    ll=await geoFind(addr);b0.disabled=false;b0.textContent='올리기';
   }
-  var a=myRents();a.unshift({id:Date.now().toString(36),t:t,addr:addr,py:g('py'),fee:fee,min:g('min'),from:from,to:to,tel:g('tel'),memo:g('memo'),ll:ll});
-  saveRents(a);f.reset();drawMineMap();show('inRent');rentView('list');
-  if(window.toast)toast(ll?'올렸어요! 지도에서도 볼 수 있어요':'올렸어요 (지도에서 위치는 못 찾았어요)');
+  var btn=f.querySelector('.in-find');btn.disabled=true;btn.textContent='올리는 중…';
+  var j=null;
+  try{j=await rentPost({act:'add',agree:true,key:devKey(),hp:'',t:t,addr:addr,py:g('py'),fee:fee,min:g('min'),from:from,to:to,tel:g('tel'),memo:g('memo'),ll:ll})}catch(e){j=null}
+  btn.disabled=false;btn.textContent='올리기';
+  if(!j||!j.ok){
+    var M={limit:'한 폰에서 동시에 올릴 수 있는 상가는 5곳까지예요. 하나를 삭제하고 다시 해 주세요',busy:'지금 올리는 사람이 많아요. 잠시 뒤에 다시 해 주세요',agree:'공개 동의에 체크해 주세요',field:'입력한 내용을 다시 확인해 주세요',date:'마지막 날이 첫날보다 빠를 수 없어요'};
+    say(M[j&&j.error]||'올리지 못했어요. 인터넷을 확인하고 다시 해 주세요');return;
+  }
+  var ids=myIds();ids.push(j.id);setMyIds(ids);
+  f.reset();show('inRent');rentView('list');loadRents();
+  say(ll?'올렸어요! 모두에게 보이고, 지도에도 나와요':'올렸어요 (지도에서 위치는 못 찾았어요)');
 }
 var PINS=[['성수 팝업 1층 18평','일 18만원~',37.5445,127.0557],['홍대 골목 코너 12평','일 22만원~',37.5563,126.9236],['강남역 대로변 15평','일 35만원~',37.4979,127.0276],['잠실 롯데타워 앞 10평','일 28만원~',37.5133,127.1002],['여의도 IFC 인근 14평','일 30만원~',37.5219,126.9245],['건대 먹자골목 11평','일 15만원~',37.5404,127.0692],['합정 카페거리 9평','일 20만원~',37.5495,126.9139]];
 function rentView(v){
   var list=document.getElementById('inRentList'),map=document.getElementById('inRentMap');
   if(v==='map'){
-    if(typeof L==='undefined'){if(window.toast)toast('지도를 불러오지 못했어요. 인터넷을 확인해 주세요');return}
+    if(typeof L==='undefined'){say('지도를 불러오지 못했어요. 인터넷을 확인해 주세요');return}
     if(!localStorage.getItem('sanggwon-note.tileok')&&!localStorage.getItem('sanggwon-note.geook')){
       if(!confirm('지도를 보여 주려고 OpenStreetMap(무료 지도) 서버에서 지도 그림을 받아 옵니다.\n내 상가 정보는 보내지 않아요.\n계속할까요?'))return;
       try{localStorage.setItem('sanggwon-note.tileok','1')}catch(e){}
@@ -633,19 +733,9 @@ function rentView(v){
     if(!rmap){
       rmap=L.map('inMapBox',{zoomControl:false}).setView([37.5339,127.0],12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(rmap);
-      mineLayer=L.layerGroup().addTo(rmap);
-      PINS.forEach(function(p){
-        var el=document.createElement('div');el.className='mpop';
-        var n=document.createElement('b');n.textContent='(예시) '+p[0];
-        var s=document.createElement('small');s.textContent=p[1]+' · 최소 7일';
-        var bt=document.createElement('button');bt.type='button';bt.textContent='자세히 보기';
-        bt.addEventListener('click',function(){if(window.toast)toast('단기임대 상세는 곧 만나요!')});
-        el.appendChild(n);el.appendChild(s);el.appendChild(bt);
-        L.marker([p[2],p[3]],{icon:L.divIcon({className:'',iconSize:[70,30],iconAnchor:[35,34],popupAnchor:[0,-30],html:'<div class="in-price">'+p[1].replace('~','')+'</div>'})}).bindPopup(el).addTo(rmap);
-      });
+      pinLayer=L.layerGroup().addTo(rmap);
     }
-    drawMineMap();
-    setTimeout(function(){rmap.invalidateSize();rmap.fitBounds(PINS.map(function(p){return [p[2],p[3]]}),{padding:[45,45],maxZoom:13})},80);
+    setTimeout(function(){rmap.invalidateSize();drawMap()},80);
   }
 }
 document.getElementById('rnForm').addEventListener('submit',function(e){e.preventDefault();submitRent(e.target)});
@@ -661,6 +751,8 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   else if(a==='notifNo'){o.n=1;sv(o);next()}
   else if(a==='go'){show(b.getAttribute('data-to'));if(b.getAttribute('data-to')==='inRent'&&rmap)setTimeout(function(){rmap.invalidateSize()},60)}
   else if(a==='rentnew'){show('inRentNew')}
+  else if(a==='rfind'){var q=document.getElementById('rsQ').value.trim(),d=document.getElementById('rsD').value;rentFilter=(q||d)?{q:q,date:d}:null;if(!rentsOk){loadRents()}else{renderRents();drawMap()}document.getElementById('rsList').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='rall'){document.getElementById('rsQ').value='';document.getElementById('rsD').value='';rentFilter=null;renderRents();drawMap()}
   else if(a==='rview'){rentView(b.getAttribute('data-v'))}
   else if(a==='seg'||a==='chip'){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)})}
   else if(a==='bell'){var on=b.classList.toggle('off');b.textContent=on?'🔕':'🔔';if(window.toast)toast(on?'알림을 껐어요 (예시)':'알림 신청했어요 (예시)')}
@@ -674,7 +766,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.57</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.58</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -805,7 +897,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.57 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.58 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
