@@ -342,7 +342,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.36</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.37</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -459,7 +459,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.36 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.37 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -971,6 +971,9 @@ function openForm(id){
   $('#formDlg').showModal();
   F('name').focus();
 }
+/* 중복 확인용: 띄어쓰기·괄호 안 글·대소문자를 무시하고 주소와 층이 같은지 봅니다 */
+const dupKey=(addr,floor)=>String(addr||'').replace(/[(][^)]*[)]/g,'').replace(/[ ,.-]/g,'').toLowerCase()+'|'+String(floor||'').replace(/[ ]/g,'').toLowerCase();
+const dupOf=(addr,floor,exceptId)=>{const k=dupKey(addr,floor);return shops.find(s=>s.id!==exceptId&&!isSample(s)&&dupKey(s.addr,s.floor)===k)||null};
 function submitForm(e){
   e.preventDefault();
   const name=F('name').value.trim(), addr=F('addr').value.trim();
@@ -980,6 +983,11 @@ function submitForm(e){
     if(F(k).value!==''&&numOrNull(F(k).value)===null){$('#f-err').textContent='숫자는 0 이상으로 입력해 주세요.';F(k).focus();return}
   }
   const old=editId?shops.find(x=>x.id===editId):null;
+  /* 같은 주소·같은 층이 이미 있으면 한 번 물어봅니다 (수정할 때는 주소·층을 바꾼 경우만) */
+  if(!old||dupKey(old.addr,old.floor)!==dupKey(addr,F('floor').value)){
+    const dup=dupOf(addr,F('floor').value,old?old.id:'');
+    if(dup&&!confirm('이미 같은 주소·층으로 등록된 상가가 있어요.\n\n"'+dup.name+'" ('+dup.stage+')\n\n그래도 새로 저장할까요?')) return;
+  }
   const rec=clean({
     id:old?old.id:uid(),name,addr,floor:F('floor').value,pyeong:F('pyeong').value,
     deposit:F('deposit').value,rent:F('rent').value,premium:F('premium').value,
