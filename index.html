@@ -335,6 +335,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 }
 .toast{position:fixed;left:50%;top:auto;right:auto;bottom:90px;margin:0;border:0;overflow:visible;width:max-content;height:auto;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
 .toast[hidden]{display:none}
+.btn.rec{background:#c0392b;border-color:#c0392b;color:#fff}
 .toast button{margin-left:14px;background:none;border:0;color:#7fe3c0;font:inherit;font-weight:800;min-height:32px;padding:0 4px;cursor:pointer}
 </style>
 </head>
@@ -343,7 +344,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.39</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.40</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -419,7 +420,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
         <div class="xph" id="f-xph"></div>
         <button type="button" class="btn" id="f-xadd" data-act="photoPick2">사진 추가</button>
         <input id="f-phfile2" type="file" accept="image/*" hidden></div>
-      <div class="fld"><label for="f-memo">메모</label><textarea id="f-memo" maxlength="2000" placeholder="입지 느낌, 유동인구, 특이사항 등"></textarea></div>
+      <div class="fld"><label for="f-memo">메모</label><textarea id="f-memo" maxlength="2000" placeholder="입지 느낌, 유동인구, 특이사항 등"></textarea>
+        <div style="margin-top:8px"><button type="button" class="btn" data-act="voice" data-t="f-memo" data-lb="말로 입력" hidden>말로 입력</button></div></div>
       <div class="err" id="f-err" role="alert"></div>
     </div>
     <div class="ffoot">
@@ -437,7 +439,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
       <div class="fld"><span class="lb">방법</span><div class="seg" id="l-kind"></div></div>
       <div class="fld"><label for="l-text">내용 <span class="req">*</span></label>
         <textarea id="l-text" maxlength="1000" placeholder="무슨 이야기를 했나요? 조건, 분위기, 약속한 것"></textarea>
-        <div class="quick" id="l-quick" aria-label="빠른 문구"></div></div>
+        <div class="quick" id="l-quick" aria-label="빠른 문구"></div>
+        <div style="margin-top:8px"><button type="button" class="btn" data-act="voice" data-t="l-text" data-lb="말로 입력" hidden>말로 입력</button></div></div>
       <div class="fld"><label for="l-next">다음 상담일 <span class="unit">(없으면 비워 두세요)</span></label>
         <input id="l-next" type="date">
         <div class="quick">
@@ -460,7 +463,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.39 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.40 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -550,6 +553,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <p style="margin:0 0 10px"><b>입력해도 되는 정보</b><br>상가 정보와 업무에 필요한 임대인·중개사의 이름·연락처, 상담 메모.</p>
     <p style="margin:0 0 10px"><b>입력하지 마세요</b><br>주민등록번호, 계좌번호, 카드번호, 건강·종교 등 민감한 정보.</p>
     <p style="margin:0 0 10px"><b>고객 정보를 넣을 때</b><br>상담 고객의 이름·연락처 등을 넣는다면 그 고객에게 수집·이용 동의를 먼저 받아야 합니다. 동의 받은 정보만 입력하세요.</p>
+    <p style="margin:0 0 10px"><b>말로 입력</b><br>"말로 입력"을 누를 때만 브라우저의 음성 인식을 씁니다. 브라우저(크롬·삼성 인터넷 등)가 말씀을 글자로 바꾸려고 소리를 자기 서버(구글 등)로 보낼 수 있고, 이 앱은 소리를 저장하지 않습니다. 글자로 바뀐 내용만 입력 칸에 들어갑니다.</p>
     <p style="margin:0 0 10px"><b>가까운 순 정렬</b><br>목록을 "가까운 순"으로 정렬할 때만 브라우저의 위치 허용을 요청합니다. 내 위치는 거리 계산에만 쓰고 저장하거나 어디로도 보내지 않습니다.</p>
     <p style="margin:0 0 10px"><b>지도 보기</b><br>지도를 처음 열 때 동의하면, 상가 주소만 OpenStreetMap(무료 지도·위치 검색)으로 보내 위치를 찾습니다. 상가 이름·연락처·메모·사진은 보내지 않고, 찾은 위치는 이 기기에만 저장합니다.</p>
     <p style="margin:0 0 10px"><b>삭제</b><br>상가를 삭제하면 이 기기에서 지워지고, 시트를 연결해 두었다면 다음 동기화 때 시트에서도 지워집니다. 시트의 버전 기록과 내려받은 백업 파일은 직접 정리하세요.</p>
@@ -1759,6 +1763,29 @@ function undoDelete(copy){
   shops.push(copy);commit();ui.sel=null;render();toast('「'+copy.name+'」을(를) 되돌렸어요');
 }
 
+/* ── 말로 입력: 브라우저 음성 인식(한국어)으로 입력 칸에 글자를 덧붙입니다. 지원 안 하는 기기에서는 버튼을 숨깁니다 ── */
+const SPEECH=window.SpeechRecognition||window.webkitSpeechRecognition, VOICE_OK='sanggwon-note.voiceok';
+let vrec=null;
+function voiceStop(){if(vrec){try{vrec.stop()}catch(e){}}}
+function voiceToggle(btn){
+  const ta=$('#'+btn.dataset.t); if(!ta||!SPEECH) return;
+  if(vrec){voiceStop();return}
+  if(!localStorage.getItem(VOICE_OK)){
+    if(!confirm('말로 입력하면 브라우저(크롬·삼성 인터넷 등)가 말씀을 글자로 바꾸려고 소리를 자기 서버로 보낼 수 있어요. 이 앱은 소리를 저장하지 않아요.\n계속할까요?')) return;
+    try{localStorage.setItem(VOICE_OK,'1')}catch(e){}
+  }
+  const base=ta.value, max=ta.maxLength>0?ta.maxLength:1000;
+  const sep=base&&base.slice(-1)!==' '&&base.slice(-1)!==LF?' ':'';
+  const r=new SPEECH(); r.lang='ko-KR'; r.interimResults=true; r.continuous=true;
+  r.onresult=e=>{let all='';for(let i=0;i<e.results.length;i++)all+=e.results[i][0].transcript;ta.value=(base+sep+all).slice(0,max)};
+  r.onerror=e=>{const c=e&&e.error;toast(c==='not-allowed'||c==='service-not-allowed'?'마이크 사용이 막혀 있어요. 브라우저 설정에서 마이크를 허용해 주세요':c==='no-speech'?'말소리가 들리지 않았어요':'음성 입력에 문제가 생겼어요')};
+  r.onend=()=>{vrec=null;btn.classList.remove('rec');btn.textContent=btn.dataset.lb;ta.dispatchEvent(new Event('input',{bubbles:true}))};
+  vrec=r; btn.classList.add('rec'); btn.textContent='듣는 중… (누르면 끝)';
+  try{r.start()}catch(e){vrec=null;btn.classList.remove('rec');btn.textContent=btn.dataset.lb}
+}
+document.querySelectorAll('[data-act=voice]').forEach(b=>{b.hidden=!SPEECH});
+document.addEventListener('close',voiceStop,true);
+
 /* ── 이벤트 ── */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b) return;
@@ -1791,6 +1818,7 @@ document.addEventListener('click',e=>{
     case 'addLog':openLog();break;
     case 'editLog':openLog(id);break;
     case 'logKind':setKind(v);break;
+    case 'voice':voiceToggle(b);break;
     case 'logQuick':{const t=$('#l-text'),p=LOGQ[Number(v)];if(!p)break;const cur=t.value.trim();if(cur.includes(p)){t.focus();break}const nx=cur?cur+', '+p:p;if(nx.length<=1000){t.value=nx;t.focus();t.setSelectionRange(nx.length,nx.length)}break}
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
