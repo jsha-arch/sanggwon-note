@@ -783,7 +783,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.64</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.65</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -931,7 +931,7 @@ next();
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
     <div id="menuShop" hidden></div>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.64 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.65 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1435,28 +1435,36 @@ function subCard(k,s){
   return '';
 }
 const SUBS={lease:'계약 기간',stage:'진행 단계',score:'계약 가능성',logs:'상담 이력',grade:'후보 등급',memo:'메모'};
-let subKind=null;
+let subKind=null,subShopId=null;
 function subRender(){
   const d=$('#subDlg');if(!d||!d.open)return;
-  const s=shops.find(x=>x.id===ui.sel);if(!s){d.close();return}
+  const s=shops.find(x=>x.id===subShopId);
+  if(!s){
+    subShopId=null;
+    $('#subTitle').textContent=SUBS[subKind]+' · 상가 고르기';
+    $('#subBody').innerHTML=shops.length
+      ?'<p class="unit" style="margin:0 0 10px;font-size:14px">어느 상가의 '+SUBS[subKind]+'을(를) 볼까요?</p><div style="display:flex;flex-direction:column;gap:8px">'+shops.map(x=>'<button class="btn" data-act="subPick" data-id="'+esc(x.id)+'">'+esc(x.name)+'<small>'+esc(x.addr||'')+'</small></button>').join('')+'</div>'
+      :'<p class="unit" style="font-size:14px">아직 저장한 상가가 없어요. 먼저 상가를 추가해 주세요.</p>';
+    return;
+  }
   $('#subTitle').textContent=SUBS[subKind]+' · '+s.name;
-  $('#subBody').innerHTML=subCard(subKind,s);
+  $('#subBody').innerHTML=subCard(subKind,s)+(shops.length>1?'<button class="btn" data-act="subChange" style="margin-top:10px;width:100%">다른 상가 보기</button>':'');
 }
-function subOpen(k){subKind=k;$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
+function subOpen(k){subKind=k;subShopId=ui.sel||(shops.length===1?shops[0].id:null);$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
 function menuShopRender(){
   const box=$('#menuShop'),s=shops.find(x=>x.id===ui.sel),g=$('#menuLawGlobal');
   if(g)g.hidden=true;
   if(!s){
-    const n=(title,small)=>'<button class="btn dim" data-act="subNeed">'+title+'<small>'+small+'</small></button>';
+    const n=(title,small,k)=>'<button class="btn" data-act="subOpen" data-v="'+k+'">'+title+'<small>'+small+'</small></button>';
     box.hidden=false;
-    box.innerHTML='<div class="mhead">상가별 항목 · 상가를 먼저 열어 주세요</div>'
+    box.innerHTML='<div class="mhead">상가별 항목 · 누르면 상가를 고를 수 있어요</div>'
       +'<button class="btn" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지 확인해요. 상가를 열고 누르면 그 상가 값이 자동으로 들어가요.</small></button>'
-      +n('계약 기간','상가를 열고 누르면 계약 시작·종료일과 갱신 요구 기간이 보여요')
-      +n('진행 단계','상가를 열고 누르면 단계를 바꿀 수 있어요')
-      +n('계약 가능성','상가를 열고 누르면 점수가 보여요')
-      +n('상담 이력','상가를 열고 누르면 기록을 보고 남길 수 있어요')
-      +n('후보 등급','상가를 열고 누르면 A·B·C를 고를 수 있어요')
-      +n('메모','상가를 열고 누르면 메모가 보여요');
+      +n('계약 기간','계약 시작·종료일과 갱신 요구 기간','lease')
+      +n('진행 단계','단계를 바꿀 수 있어요','stage')
+      +n('계약 가능성','점수와 이유를 봐요','score')
+      +n('상담 이력','기록을 보고 남길 수 있어요','logs')
+      +n('후보 등급','A·B·C를 고를 수 있어요','grade')
+      +n('메모','메모를 봐요','memo');
     return;
   }
   const nl=s.logs.filter(l=>!isSys(l)).length,ds=dealScore(s),li=leaseInfo(s);
@@ -2577,6 +2585,8 @@ document.addEventListener('click',e=>{
     case 'qrClose':$('#qrDlg').close();break;
     case 'qrCopy':{const u=APP_URL;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('주소를 복사했어요. 폰으로 보내서 열어 주세요')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#qrUrl'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('주소를 선택했어요. 복사해 주세요')});break}
     case 'qrShare':navigator.share({title:'상가노트',text:'상가노트 앱 열기',url:APP_URL}).catch(()=>{});break;
+    case 'subPick':subShopId=b.dataset.id;subRender();break;
+    case 'subChange':subShopId=null;subRender();break;
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
