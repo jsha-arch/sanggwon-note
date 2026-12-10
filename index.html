@@ -328,7 +328,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-sheet p{font-size:15px;margin:8px 0 14px;font-weight:600}
 #intro .in-opt{display:block;width:100%;min-height:50px;border:0;background:#fff;font-size:17px;font-weight:700;cursor:pointer;color:#111}
 #intro .in-opt+.in-opt{border-top:1px solid #eee}
-#intro .in-top{margin-bottom:6px}
+#intro .in-top{margin-bottom:6px;display:flex;align-items:center}
 #intro .in-top .in-brand{justify-content:flex-start;margin:0;font-size:20px}
 #intro .in-hub .in-h{text-align:left;font-size:22px;margin:18px 0 18px}
 #intro .in-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -373,6 +373,8 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-agree{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;font-weight:400!important;font-size:12.5px!important;color:#555!important;line-height:1.5}
 #intro .in-agree input{width:20px!important;height:20px;margin:2px 0 0!important;flex:none}
 #intro .in-price.me::after{border-top-color:#2a5d8f}
+#intro .in-qr{display:none;margin-left:auto;border:1px solid #ddd;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:#0f6b5c;cursor:pointer}
+@media(min-width:900px){#intro .in-qr{display:inline-block}}
 #intro .in-pill{cursor:pointer;border:1px solid #ddd;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:#fff}
 #intro .in-seg{display:flex;border-bottom:1px solid #e4e4e4;margin:0 -24px 12px}
 #intro .in-seg button{flex:1;border:0;background:none;padding:12px 0;font-size:16px;font-weight:700;color:#999;border-bottom:3px solid transparent;cursor:pointer}
@@ -516,7 +518,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
       <button class="in-opt" data-in="notifOk">허용</button><button class="in-opt" data-in="notifNo">허용 안함</button></div>
   </section>
   <section class="in-s in-hub" id="inHub" hidden>
-    <div class="in-top"><div class="in-brand" style="color:#0f6b5c" aria-label="상가홈"><svg viewBox="0 0 96 96" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가홈</b></div></div>
+    <div class="in-top"><div class="in-brand" style="color:#0f6b5c" aria-label="상가홈"><svg viewBox="0 0 96 96" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가홈</b></div><button class="in-qr" data-in="qr" type="button">📱 폰에서 열기</button></div>
     <h2 class="in-h">건물은 용도별로,<br>상가는 <b>상가노트</b>로 하는거야</h2>
     <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
     <p class="in-more">건물 용도</p>
@@ -764,6 +766,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   else if(a==='notifOk'){o.n=1;sv(o);next();if(window.notifToggle)window.notifToggle()}
   else if(a==='notifNo'){o.n=1;sv(o);next()}
   else if(a==='go'){show(b.getAttribute('data-to'));if(b.getAttribute('data-to')==='inRent'&&rmap)setTimeout(function(){rmap.invalidateSize()},60)}
+  else if(a==='qr'){if(window.openQr)openQr()}
   else if(a==='rentnew'){show('inRentNew')}
   else if(a==='rfind'){var q=document.getElementById('rsQ').value.trim(),d=document.getElementById('rsD').value;rentFilter=(q||d)?{q:q,date:d}:null;if(!rentsOk){loadRents()}else{renderRents();drawMap()}document.getElementById('rsList').scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='rall'){document.getElementById('rsQ').value='';document.getElementById('rsD').value='';rentFilter=null;renderRents();drawMap()}
@@ -780,7 +783,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.63</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.64</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -913,15 +916,27 @@ next();
   <div class="fbody" id="subBody"></div>
   <div class="ffoot"><button class="btn" data-act="subClose">닫기</button></div>
 </dialog>
+<dialog id="qrDlg" class="menu" aria-label="폰에서 열기">
+  <div class="fhead"><h2>폰에서 열기</h2></div>
+  <div class="fbody" style="text-align:center">
+    <p class="unit" style="margin:0 0 12px;font-size:14px">폰 카메라로 아래 QR코드를 비추면 상가노트가 바로 열려요.</p>
+    <div id="qrBox" style="display:inline-block;background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line);width:min(260px,70vw)"></div>
+    <div id="qrUrl" style="margin:10px 0;font-size:13px;word-break:break-all;color:var(--muted)"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" data-act="qrCopy">주소 복사</button><button class="btn" id="qrShareBtn" data-act="qrShare">공유하기</button></div>
+    <p class="unit" style="margin:14px 0 0;font-size:12.5px;line-height:1.5">폰에서 열린 뒤 아래 <b>⋯ 더보기 → 앱으로 설치</b>를 누르면 홈 화면에 아이콘이 생겨서 다음부터 한 번에 열 수 있어요.<br>이 QR코드에는 내 상가 정보나 비밀번호가 들어 있지 않아요. 앱 주소만 들어 있어요.</p>
+  </div>
+  <div class="ffoot"><button class="btn" data-act="qrClose">닫기</button></div>
+</dialog>
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
     <div id="menuShop" hidden></div>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.63 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.64 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
     <button class="btn" id="menuLawGlobal" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
+    <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
@@ -1045,6 +1060,7 @@ next();
 <div id="printArea" aria-hidden="true"></div>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/qrcode/qrcode.js"></script>
 <script src="config.local.js" onerror="this.remove()"></script>
 <script>
 'use strict';
@@ -1455,6 +1471,18 @@ function menuShopRender(){
     +b('subOpen','data-v="grade"','후보 등급',s.grade==='-'?'미정':s.grade)
     +b('subOpen','data-v="memo"','메모',s.memo?String(s.memo).slice(0,30):'메모가 없어요');
 }
+const APP_URL='https://jsha-arch.github.io/sanggwon-note/';
+function qrRender(){
+  const url=APP_URL;
+  $('#qrUrl').textContent=url;
+  let svg='';
+  try{const q=qrcode(0,'M');q.addData(url);q.make();svg=q.createSvgTag({cellSize:6,margin:0,scalable:true})}catch(e){svg=''}
+  $('#qrBox').innerHTML=svg||'<p class="unit">QR코드를 만들지 못했어요. 아래 주소를 폰에 직접 입력해 주세요.</p>';
+  const sv=$('#qrBox svg');if(sv){sv.setAttribute('role','img');sv.setAttribute('aria-label','상가노트 앱 주소 QR코드');sv.style.width='100%';sv.style.height='auto';sv.style.display='block'}
+  $('#qrShareBtn').hidden=!navigator.share;
+}
+function qrOpen(){['menuDlg','statsDlg','installDlg'].forEach(i=>{const d=$('#'+i);if(d&&d.open)d.close()});qrRender();if(!$('#qrDlg').open)$('#qrDlg').showModal()}
+window.openQr=qrOpen;
 function updateTabs(){
   const n=todoShops().length, b=$('#tabBadge');
   if(b){b.hidden=!n;b.textContent=n}
@@ -2545,6 +2573,10 @@ document.addEventListener('click',e=>{
     case 'delLog':deleteLog();break;
     case 'menu':updateNotifBtn();menuShopRender();$('#menuDlg').showModal();break;
     case 'subOpen':subOpen(b.dataset.v);break;
+    case 'qrOpen':qrOpen();break;
+    case 'qrClose':$('#qrDlg').close();break;
+    case 'qrCopy':{const u=APP_URL;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('주소를 복사했어요. 폰으로 보내서 열어 주세요')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#qrUrl'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('주소를 선택했어요. 복사해 주세요')});break}
+    case 'qrShare':navigator.share({title:'상가노트',text:'상가노트 앱 열기',url:APP_URL}).catch(()=>{});break;
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
