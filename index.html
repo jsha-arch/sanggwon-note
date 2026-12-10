@@ -335,6 +335,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 }
 .toast{position:fixed;left:50%;top:auto;right:auto;bottom:90px;margin:0;border:0;overflow:visible;width:max-content;height:auto;transform:translateX(-50%);z-index:50;background:#1c2430;color:#fff;border-radius:12px;padding:10px 16px;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-size:14px}
 .toast[hidden]{display:none}
+.toast button{margin-left:14px;background:none;border:0;color:#7fe3c0;font:inherit;font-weight:800;min-height:32px;padding:0 4px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -342,7 +343,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.37</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.38</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -459,7 +460,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.37 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.38 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1735,9 +1736,19 @@ document.addEventListener('visibilitychange',()=>{
 
 let tt;
 /* 안내 문구는 popover(맨 위 층)로 띄워 더보기 같은 창 위에서도 보이게 함 */
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;
+function toast(m,act){const t=$('#toast');t.textContent=m;t.hidden=false;
+  /* act={label,fn}: 안내 문구 옆에 눌러서 실행하는 버튼(예: 되돌리기)을 붙입니다 */
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act.label;
+    b.addEventListener('click',()=>{clearTimeout(tt);t.hidden=true;try{t.hidePopover()}catch(e){}act.fn()});t.appendChild(b)}
   try{t.hidePopover()}catch(e){} try{t.showPopover()}catch(e){}
-  clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;try{t.hidePopover()}catch(e){}},m.length>30?4500:2600)}
+  clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;try{t.hidePopover()}catch(e){}},act?8000:m.length>30?4500:2600)}
+/* 삭제한 상가 되돌리기: 방금 지운 상가를 그대로 다시 넣습니다 (시트에서 이미 지워졌어도 다시 올라갑니다) */
+function undoDelete(copy){
+  if(shops.some(x=>x.id===copy.id)) return;
+  sync.deleted=sync.deleted.filter(id=>id!==copy.id);
+  copy._dirty=true;copy._synced=false;copy.updated=Date.now();
+  shops.push(copy);commit();ui.sel=null;render();toast('「'+copy.name+'」을(를) 되돌렸어요');
+}
 
 /* ── 이벤트 ── */
 document.addEventListener('click',e=>{
@@ -1761,11 +1772,12 @@ document.addEventListener('click',e=>{
     case 'setStage':if(cur){changeStage(cur,v);cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'setGrade':if(cur){cur.grade=v;cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'del':
-      if(cur&&confirm('「'+cur.name+'」을(를) 삭제할까요?\n되돌릴 수 없어요.')){
+      if(cur&&confirm('「'+cur.name+'」을(를) 삭제할까요?\n바로 뒤에 나오는 "되돌리기"로 잠깐 동안만 취소할 수 있어요.')){
+        const gone=JSON.parse(JSON.stringify(cur));
         if(cur._synced&&!sync.deleted.includes(cur.id)) sync.deleted.push(cur.id);
         shops=shops.filter(x=>x.id!==cur.id);commit();ui.sel=null;
         if(mobile()&&history.state&&history.state.d) history.back(); else render();
-        toast('삭제했어요');
+        toast('삭제했어요',{label:'되돌리기',fn:()=>undoDelete(gone)});
       }break;
     case 'addLog':openLog();break;
     case 'editLog':openLog(id);break;
