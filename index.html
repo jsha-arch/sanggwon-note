@@ -294,6 +294,41 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 @keyframes splShine{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){#splash *,#splash::before{animation:none!important}}
 @media print{#splash{display:none!important}}
+#intro{position:fixed;inset:0;z-index:99990;background:#fff;color:#222;overflow-y:auto;transition:opacity .35s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .in-s{min-height:100%;padding:56px 24px 28px;display:flex;flex-direction:column;box-sizing:border-box}
+#intro .in-s[hidden]{display:none}
+#intro .in-brand{display:flex;align-items:center;gap:8px;justify-content:center;font-size:26px;margin-bottom:36px}
+#intro .in-brand b{font-weight:800;letter-spacing:-.5px}
+#intro .in-h{word-break:keep-all;font-size:24px;line-height:1.45;font-weight:500;text-align:center;margin:0 0 28px}
+#intro .in-h b{font-weight:800}
+#intro .in-h.center{margin-top:72px}
+#intro .in-big{width:100%;min-height:54px;border:0;border-radius:12px;background:#0f6b5c;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+#intro #inWelcome{justify-content:center}
+#intro .in-note{text-align:center;color:#777;font-size:13px;margin:18px 0 0;line-height:1.5}
+#intro .in-gray{background:#8e8e8e;color:#111}
+#intro .in-p{text-align:center;font-size:15px;line-height:1.6;margin:0 14px;color:#222}
+#intro .in-sheet{margin:auto -24px -28px;background:#fff;border-radius:20px 20px 0 0;padding:24px 20px 28px;text-align:center}
+#intro .in-bell{font-size:26px}
+#intro .in-sheet p{font-size:15px;margin:8px 0 14px;font-weight:600}
+#intro .in-opt{display:block;width:100%;min-height:50px;border:0;background:#fff;font-size:17px;font-weight:700;cursor:pointer;color:#111}
+#intro .in-opt+.in-opt{border-top:1px solid #eee}
+#intro .in-top{margin-bottom:6px}
+#intro .in-top .in-brand{justify-content:flex-start;margin:0;font-size:20px}
+#intro .in-hub .in-h{text-align:left;font-size:22px;margin:18px 0 18px}
+#intro .in-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#intro .in-tile{display:flex;align-items:center;gap:10px;min-height:70px;padding:0 14px;border:0;border-radius:14px;background:#f4f4f4;font-size:16px;cursor:pointer;color:#222;text-align:left}
+#intro .in-tile b{font-weight:700;line-height:1.25}
+#intro .in-ic{font-size:26px;flex:none}
+#intro .in-shop{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:18px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#0f6b5c,#168a75);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(15,107,92,.35)}
+#intro .in-shop .in-ic{font-size:34px}
+#intro .in-tx{flex:1;display:flex;flex-direction:column;gap:3px}
+#intro .in-tx b{font-size:20px;font-weight:800}
+#intro .in-tx small{font-size:13px;opacity:.92;line-height:1.35}
+#intro .in-go{font-size:30px;opacity:.9}
+#intro .in-skip{display:flex;align-items:center;gap:8px;margin:auto 0 0;padding-top:22px;font-size:14px;color:#555}
+#intro .in-skip input{width:18px;height:18px}
+@media print{#intro{display:none!important}}
 .starm{color:#e0a100}
 .dbar .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
 .btn.stron{color:#b07d00;border-color:#e0a100;background:#fff8e0}
@@ -371,11 +406,57 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <b>상가노트</b><span>No.1 상가 전문 플랫폼</span>
 </div>
 <script>setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},450)},2000)</script>
+<div id="intro" hidden>
+  <section class="in-s" id="inWelcome" hidden>
+    <div class="in-brand" style="color:#0f6b5c"><svg viewBox="0 0 96 96" width="30" height="30" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가노트</b></div>
+    <h2 class="in-h">간편하게 시작하고<br><b>다양한 상가 서비스를 이용하세요.</b></h2>
+    <button class="in-big" data-in="welcome">상가노트 시작하기</button>
+    <p class="in-note">로그인 없이 바로 시작해요. 상가 정보는 이 기기와 내 구글 시트에만 저장돼요.</p>
+  </section>
+  <section class="in-s in-gray" id="inNotif" hidden>
+    <h2 class="in-h center">꼭 <b>알림</b> 받으세요</h2>
+    <p class="in-p">알림을 허용하면 오늘 챙길 상담과 계약 갱신 일정을 가장 먼저 받아보실 수 있습니다</p>
+    <div class="in-sheet"><div class="in-bell">🔔</div><p>상가노트에서 알림을 보내도록 허용하시겠습니까?</p>
+      <button class="in-opt" data-in="notifOk">허용</button><button class="in-opt" data-in="notifNo">허용 안함</button></div>
+  </section>
+  <section class="in-s in-hub" id="inHub" hidden>
+    <div class="in-top"><div class="in-brand" style="color:#0f6b5c"><svg viewBox="0 0 96 96" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 36l6-18h60l6 18c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8c0 5-4 8-8 8s-8-3-8-8z" fill="currentColor"/><path d="M18 48v30h60V48" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="54" width="16" height="14" rx="2" fill="currentColor"/><rect x="52" y="54" width="16" height="24" rx="2" fill="currentColor"/></svg><b>상가노트</b></div></div>
+    <h2 class="in-h">건물은 용도별로,<br>상가는 <b>상가노트</b>로 하는거야</h2>
+    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
+    <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
+    <label class="in-skip"><input type="checkbox" id="inSkip"> 다음부터 바로 상가노트로 열기</label>
+  </section>
+</div>
+<script>(function(){
+var K='sanggwon-note.intro',I=document.getElementById('intro');
+function ld(){try{return JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){return {}}}
+function sv(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+var hosted=!!(window.google&&window.google.script&&window.google.script.run);
+function canNotif(){return 'Notification' in window&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!hosted&&Notification.permission==='default'}
+function show(id){['inWelcome','inNotif','inHub'].forEach(function(x){document.getElementById(x).hidden=(x!==id)});I.hidden=false;I.classList.remove('out')}
+function close(){I.classList.add('out');setTimeout(function(){I.hidden=true},350)}
+function next(){var o=ld();
+  if(!o.w){show('inWelcome');return}
+  if(!o.n&&canNotif()){show('inNotif');return}
+  if(o.skip&&!window.__introForce){close();return}
+  show('inHub')}
+window.introHub=function(){window.__introForce=1;var o=ld();o.skip=0;sv(o);show('inHub');document.getElementById('inSkip').checked=false};
+I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-in]');if(!b)return;var a=b.getAttribute('data-in'),o=ld();
+  if(a==='welcome'){o.w=1;sv(o);next()}
+  else if(a==='notifOk'){o.n=1;sv(o);next();if(window.notifToggle)window.notifToggle()}
+  else if(a==='notifNo'){o.n=1;sv(o);next()}
+  else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 준비 중이에요. 곧 만나요!')}
+  else if(a==='shop'){window.__introForce=0;o.skip=document.getElementById('inSkip').checked?1:0;sv(o);close()}
+});
+if(hosted||/[?&]pay=/.test(location.search))return;
+var o=ld();if(o.skip&&o.w)return;
+next();
+})()</script>
 <div class="app">
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.50</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.51</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -506,7 +587,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.50 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.51 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -517,6 +598,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
     <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
     <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
+    <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>용도별 시작 화면을 열어요. 다음부터 바로 열도록 해 둔 것도 다시 켤 수 있어요.</small></button>
     <button class="btn" data-act="exportCsv">엑셀 파일로 내려받기<small>상가 목록을 엑셀(.csv)로 저장해요. 보고용·정리용이에요 (샘플 제외).</small></button>
     <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
     <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
@@ -2140,6 +2222,7 @@ document.addEventListener('click',e=>{
     case 'refreshApp':refreshApp();break;
     case 'sample':$('#menuDlg').close();addSamples();break;
     case 'export':$('#menuDlg').close();exportData();break;
+    case 'introOpen':$('#menuDlg').close();if(window.introHub)introHub();break;
     case 'exportCsv':$('#menuDlg').close();exportCsv();break;
     case 'cmpPrint':cmpPrint();break;
     case 'import':$('#file').click();break;
