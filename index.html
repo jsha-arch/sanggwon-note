@@ -344,7 +344,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.44</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.45</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -475,7 +475,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.44 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.45 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -488,7 +488,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
     <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
     <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
-    <button class="btn" data-act="planOpen">요금제 보기<small>무료와 프로 요금제 비교. 지금은 모든 기능을 무료로 시험 사용 중이에요.</small></button>
+    <button class="btn" data-act="planOpen">요금제 보기<small>무료(상가 10곳까지)와 프로 요금제 비교. 결제는 아직 시험 모드예요.</small></button>
     <button class="btn" data-act="privOpen">개인정보·이용 안내<small>어디에 저장되는지, 입력하면 안 되는 정보를 확인하세요.</small></button>
     <input id="file" type="file" accept="application/json,.json" hidden>
   </div>
@@ -546,6 +546,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <div class="plan now">
       <div class="ph2"><b>무료</b><span class="price">0원</span></div>
       <ul><li>상가 10곳까지 관리</li><li>대표 사진 1장</li><li>진행 단계·상담 기록·다음 상담일</li><li>지도 보기, 계약 가능성 점수</li></ul>
+      <p id="planCnt" class="unit" style="font-size:13px;margin:0;font-weight:700"></p>
     </div>
     <div class="plan pro">
       <div class="ph2"><b>프로</b><span class="price">월 9,900원 <em>예시</em></span></div>
@@ -557,7 +558,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
         <button class="btn primary" data-act="payGo">9,900원 시험 결제하기</button>
       </div>
     </div>
-    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 결제는 <b>토스페이먼츠 시험 모드</b>라서 카드 정보를 넣어도 <b>실제로 돈이 나가지 않아요</b>. 시험 결제를 하면 프로 상태가 31일 표시되고, 기능 제한은 아직 걸려 있지 않아요.</p>
+    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 결제는 <b>토스페이먼츠 시험 모드</b>라서 카드 정보를 넣어도 <b>실제로 돈이 나가지 않아요</b>. 시험 결제를 하면 프로 상태가 31일 적용돼요. 프로가 아닐 때는 상가를 10곳까지만 새로 등록하고 추가 사진은 넣을 수 없지만, 이미 등록한 상가와 사진은 그대로 보고 고칠 수 있어요(지워지지 않아요).</p>
   </div>
   <div class="ffoot"><button class="btn" data-act="planClose">닫기</button></div>
 </dialog>
@@ -1104,6 +1105,7 @@ async function shrinkPhoto(file,max=480,lim=45000,qs=[.72,.6,.5,.4,.3]){
   }finally{URL.revokeObjectURL(url)}
 }
 function openForm(id){
+  if(!id&&limitHit()){limitMsg('무료는 상가 '+FREE_MAX+'곳까지 등록할 수 있어요');return}
   editId=id||null;
   const s=id?shops.find(x=>x.id===id):null;
   $('#formTitle').textContent=s?'상가 수정':'상가 등록';
@@ -1271,6 +1273,8 @@ function importData(file){
       if(!Array.isArray(arr)) throw 0;
       const recs=arr.map(clean).filter(Boolean);
       if(!recs.length){toast('불러올 상가가 없는 파일이에요');return}
+      const fresh=recs.filter(n=>!shops.some(x=>x.id===n.id)&&!isSample(n)).length;
+      if(limitHit(fresh)){limitMsg('무료는 상가 '+FREE_MAX+'곳까지라 새로 '+fresh+'곳을 더 불러올 수 없어요');return}
       if(!confirm('상가 '+recs.length+'건을 불러올까요?\n같은 상가는 파일 내용으로 덮어씁니다.')) return;
       recs.forEach(n=>{n._dirty=true;n._synced=false;n.updated=Date.now();const i=shops.findIndex(x=>x.id===n.id);if(i>=0){n._synced=shops[i]._synced;shops[i]=n}else shops.push(n)});
       commit();render();toast(recs.length+'건 불러왔어요');
@@ -1821,13 +1825,22 @@ let planInfo=(()=>{try{const o=JSON.parse(localStorage.getItem(PLKEY)||'{}');ret
 let tossW=null;
 function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function isPro(){return !!planInfo.until&&planInfo.until>=todayStr()}
+/* 무료 한도: 새로 등록(또는 백업 불러오기)할 때만 막습니다. 이미 있는 상가는 지우거나 줄이지 않아요. 샘플은 세지 않습니다. */
+const FREE_MAX=10;
+const realCount=()=>shops.filter(s=>!isSample(s)).length;
+const limitHit=(add=1)=>!isPro()&&realCount()+add>FREE_MAX;
+const planShow=()=>{$('#menuDlg').close();planRender();if(!$('#planDlg').open)$('#planDlg').showModal()};
+function limitMsg(what){toast(what,{label:'요금제 보기',fn:planShow})}
 function setPlan(p){
   if(!p||typeof p!=='object')return;
   planInfo={pro:!!p.pro,until:/^\d{4}-\d\d-\d\d$/.test(p.until||'')?p.until:''};
   try{localStorage.setItem(PLKEY,JSON.stringify(planInfo))}catch(e){}
 }
 function planRender(){
-  const pro=isPro();
+  const pro=isPro(), n=realCount();
+  document.querySelector('#planDlg .plan:not(.pro)').classList.toggle('now',!pro);
+  document.querySelector('#planDlg .plan.pro').classList.toggle('now',pro);
+  $('#planCnt').textContent=pro?'지금 상가 '+n+'곳 등록 (제한 없음)':'지금 상가 '+n+'곳 등록 · 무료는 '+FREE_MAX+'곳까지'+(n>=FREE_MAX?' (가득 찼어요)':'');
   $('#planStat').textContent=pro?'프로 이용 중 · '+planInfo.until+'까지 (시험 결제)':'';
   $('#planStat').hidden=!pro;
   $('#planProBtn').textContent=pro?'31일 더 연장하기 (시험 결제)':'프로 시험 결제하기';
@@ -1995,7 +2008,7 @@ document.addEventListener('click',e=>{
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
     case 'photoPick':$('#f-phfile').click();break;
     case 'photoDel':formPhoto='';showFormPhoto();break;
-    case 'photoPick2':$('#f-phfile2').click();break;
+    case 'photoPick2':if(!isPro()){limitMsg('추가 사진은 프로에서 쓸 수 있어요');break}$('#f-phfile2').click();break;
     case 'photoDel2':formPhotos.splice(+v,1);showFormPhotos();break;
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
