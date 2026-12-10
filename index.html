@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.32</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.33</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,7 +438,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.32 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.33 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -1075,12 +1075,18 @@ const URL_OK=/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+\/|macros\/)s\/
 const HOSTED=!!(window.google&&window.google.script&&window.google.script.run);
 let sync=loadSync();
 let syncState=sync.url?'idle':'off', syncMsg='', syncing=false, syncAgain=false, syncTimer=null;
+/* 연결 링크(…#connect=코드)에서 주소·비밀번호를 꺼냅니다. 링크 앞뒤에 다른 글자가 붙어 있어도 괜찮아요. */
+function parseConnect(str){
+  const m=/#connect=([A-Za-z0-9_-]+)/.exec(String(str||''));if(!m)return null;
+  try{const c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));
+    if(URL_OK.test(c.u||'')&&String(c.t||'').length>=8)return {url:c.u,token:c.t}}catch(e){}
+  return null;
+}
 function loadSync(){
   try{let raw=localStorage.getItem(SKEY);
     /* 연결 링크(#connect=…): 주소·비밀번호를 한 번 저장하고 주소창에서 지웁니다. (# 뒷부분은 서버로 전송되지 않습니다) */
-    const lk=/^#connect=([\w-]+)$/.exec(location.hash||'');
-    if(lk){try{const c=JSON.parse(decodeURIComponent(escape(atob(lk[1].replace(/-/g,'+').replace(/_/g,'/')))));
-      if(!HOSTED&&URL_OK.test(c.u||'')&&String(c.t||'').length>=8){raw=JSON.stringify({url:c.u,token:c.t});localStorage.setItem(SKEY,raw)}}catch(e){}
+    if(/#connect=/.test(location.hash||'')){const pc=parseConnect(location.hash);
+      if(!HOSTED&&pc){raw=JSON.stringify({url:pc.url,token:pc.token});localStorage.setItem(SKEY,raw)}
       try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
     const cfg=window.SANGGWON_SYNC; // config.local.js(선택): 처음 한 번만 주소·비밀번호를 자동 채웁니다
     if(raw===null&&cfg&&URL_OK.test(cfg.url||'')&&String(cfg.token||'').length>=8)raw=JSON.stringify({url:cfg.url,token:cfg.token});
@@ -1192,9 +1198,14 @@ function openSync(){
   $('#syncDlg').showModal();
   (sync.url?$('#s-token'):$('#s-url')).focus();
 }
+/* 이미 열려 있는 상태에서 연결 링크를 주소창에 붙여 넣으면 # 뒤만 바뀌어 화면이 새로 안 열리므로, 새로고침해서 연결을 적용합니다 */
+window.addEventListener('hashchange',()=>{if(/#connect=/.test(location.hash||''))location.reload()});
 function saveSyncForm(){
+  /* 웹 앱 URL 칸에 연결 링크 전체를 붙여 넣어도 주소·비밀번호를 알아서 채웁니다 */
+  const pc=parseConnect($('#s-url').value)||parseConnect($('#s-token').value);
+  if(pc){$('#s-url').value=pc.url;$('#s-token').value=pc.token}
   const url=$('#s-url').value.trim(), token=$('#s-token').value.trim();
-  if(!URL_OK.test(url)){$('#s-err').textContent='구글 Apps Script 웹 앱 URL(…/exec 로 끝나는 주소)을 붙여 넣어 주세요.';$('#s-url').focus();return}
+  if(!URL_OK.test(url)){$('#s-err').textContent='구글 Apps Script 웹 앱 URL(…/exec 로 끝나는 주소)을 붙여 넣어 주세요. (연결 링크 전체를 붙여 넣어도 돼요)';$('#s-url').focus();return}
   if(token.length<8){$('#s-err').textContent='비밀번호(토큰)는 8자 이상으로 입력해 주세요.';$('#s-token').focus();return}
   if(url!==sync.url){sync.deleted=[];shops.forEach(s=>{s._synced=false})}
   sync.url=url;sync.token=token;saveSync();save();
