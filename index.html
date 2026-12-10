@@ -330,6 +330,17 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-go{font-size:30px;opacity:.9}
 #intro .in-skip{display:flex;align-items:center;gap:8px;margin:auto 0 0;padding-top:22px;font-size:14px;color:#555}
 #intro .in-skip input{width:18px;height:18px}
+#intro .in-hub{padding-bottom:0}
+#intro .in-give{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;margin-top:14px;padding:16px 44px 16px 16px;border:1px solid #e6e6e6;border-radius:16px;background:#fff;text-align:left;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+#intro .in-badge{align-self:flex-start;background:#12304a;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+#intro .in-gt{font-size:18px;font-weight:800;color:#222}
+#intro .in-gs{font-size:13px;color:#777}
+#intro .in-go2{position:absolute;right:16px;top:50%;margin-top:-18px;font-size:30px;color:#bbb}
+#intro .in-nav{position:sticky;bottom:0;margin:14px -24px 0;display:flex;background:#fff;border-top:1px solid #eee;padding:6px 0 10px}
+#intro .in-nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#888;cursor:pointer;padding:4px 0}
+#intro .in-nav button span{font-size:22px;filter:grayscale(1);opacity:.7}
+#intro .in-nav button.on{color:#0f6b5c;font-weight:800}
+#intro .in-nav button.on span{filter:none;opacity:1}
 @media print{#intro{display:none!important}}
 .starm{color:#e0a100}
 .dbar .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
@@ -427,7 +438,14 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
     <p class="in-more">건물 용도</p>
     <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="학원"><span class="in-ic">🎓</span><b>학원</b></button><button class="in-tile" data-in="soon" data-n="병원·약국"><span class="in-ic">💊</span><b>병원·약국</b></button><button class="in-tile" data-in="soon" data-n="편의점·마트"><span class="in-ic">🛒</span><b>편의점·마트</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
+    <button class="in-give" data-in="soon" data-n="상가 내놓기"><span class="in-badge">상가 내놓기</span><span class="in-gt">상가·사무실·점포 내놓기</span><span class="in-gs">건물주 · 임차인 누구나</span><span class="in-go2">›</span></button>
     <label class="in-skip"><input type="checkbox" id="inSkip"> 다음부터 바로 상가노트로 열기</label>
+    <nav class="in-nav" aria-label="시작 메뉴">
+      <button class="on" data-in="tab" data-n="홈"><span>🏬</span>상가</button>
+      <button data-in="tab" data-n="분양"><span>🏗️</span>분양</button>
+      <button data-in="tab" data-n="단기임대"><span>🕒</span>단기임대</button>
+      <button data-in="shop"><span>📒</span>내 상가노트</button>
+    </nav>
   </section>
 </div>
 <script>(function(){
@@ -448,6 +466,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   if(a==='welcome'){o.w=1;sv(o);next()}
   else if(a==='notifOk'){o.n=1;sv(o);next();if(window.notifToggle)window.notifToggle()}
   else if(a==='notifNo'){o.n=1;sv(o);next()}
+  else if(a==='tab'){if(b.classList.contains('on'))return;if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='shop'){window.__introForce=0;o.skip=document.getElementById('inSkip').checked?1:0;sv(o);close()}
 });
@@ -459,7 +478,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.53</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.54</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -590,7 +609,7 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.53 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.54 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
