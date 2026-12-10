@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.31</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.32</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -438,10 +438,11 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.31 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.32 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
+    <button class="btn" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
     <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
@@ -483,6 +484,12 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <div class="fhead"><h2>중개보수 계산</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
   <div class="fbody" id="feeBody"></div>
   <div class="ffoot"><button class="btn primary" data-act="feeClose">닫기</button></div>
+</dialog>
+<dialog id="lawDlg" class="menu sheet" aria-label="임대차 보호 확인">
+  <div class="grab" id="lawGrab" aria-hidden="true"><i></i></div>
+  <div class="fhead"><h2>임대차 보호 확인</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
+  <div class="fbody" id="lawBody"></div>
+  <div class="ffoot"><button class="btn primary" data-act="lawClose">닫기</button></div>
 </dialog>
 <dialog id="cmpDlg" class="menu sheet" aria-label="상가 비교">
   <div class="grab" id="cmpGrab" aria-hidden="true"><i></i></div>
@@ -547,6 +554,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="config.local.js" onerror="this.remove()"></script>
 <script>
 'use strict';
 /* 데이터는 이 기기의 브라우저(localStorage)에만 저장됩니다. 외부로 전송하지 않습니다. */
@@ -775,6 +783,9 @@ function renderDetail(){
 
     <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
       <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
+
+    <div class="sec"><div class="sechead"><h3>임대차 보호 확인</h3><button class="btn" data-act="lawOpen" data-id="${esc(s.id)}">확인하기</button></div>
+      <p class="unit" style="margin:0;font-size:13px">${esc(lawSumTxt(s))}</p></div>
 
     <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
       <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
@@ -1323,6 +1334,75 @@ function feeOpen(){
 }
 document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='fee-dep'||id==='fee-rent'||id==='fee-rate')feeRun()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='fee-pick'){const s=shops.find(x=>x.id===e.target.value);if(s){$('#fee-dep').value=isNum(s.deposit)?s.deposit:'';$('#fee-rent').value=isNum(s.rent)?s.rent:'';feeRun()}}});
+/* ── 임대차 보호 확인(상가건물 임대차보호법): 환산보증금 = 보증금 + 월세×100. 지역별 기준액(2019.4.2 이후 계약) 이하면 보호 범위 안. 단위: 만원 ── */
+const LAWKEY='sanggwon-note.law';
+const LAW_REG=[{k:'s',n:'서울특별시',lim:90000},{k:'o',n:'과밀억제권역·부산',lim:69000},{k:'m',n:'광역시 등',lim:54000},{k:'e',n:'그 밖의 지역',lim:37000}];
+function lawLoad(){try{const o=JSON.parse(localStorage.getItem(LAWKEY)||'{}')||{};return {dep:o.dep===undefined?'':String(o.dep),rent:o.rent===undefined?'':String(o.rent),reg:LAW_REG.some(r=>r.k===o.reg)?o.reg:'s'}}catch(e){return {dep:'',rent:'',reg:'s'}}}
+function lawSave(v){try{localStorage.setItem(LAWKEY,JSON.stringify(v))}catch(e){}}
+function lawGuess(addr){const a=String(addr||'').trim().slice(0,14);
+  if(/^서울/.test(a)) return 's';
+  if(/부산|인천|성남|고양|부천|수원|안양|의정부|구리|하남|과천|군포|의왕|광명|시흥|남양주/.test(a)) return 'o';
+  if(/대구|대전|광주|울산|세종|파주|화성|안산|용인|김포/.test(a)) return 'm';
+  return 'e';
+}
+function lawCalc(dep,rent,reg){const r=LAW_REG.find(x=>x.k===reg)||LAW_REG[0];const conv=dep+rent*100;return {conv:conv,lim:r.lim,name:r.n,ok:conv<=r.lim}}
+function lawSumTxt(s){
+  if(!isNum(s.deposit)||!isNum(s.rent)) return '보증금·월세를 입력하면 상가임대차보호법이 적용되는지 알려 드려요.';
+  const c=lawCalc(s.deposit,s.rent,lawGuess(s.addr));
+  return '환산보증금 '+won(c.conv)+' · '+c.name+' 기준 '+(c.ok?'보호 범위 안':'기준 초과')+' (주소로 추정)';
+}
+function lawHtml(dep,rent,reg){
+  const hint=t=>'<div style="background:#fdf3dc;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:#3a2f10"><b>'+t+'</b></div>';
+  if(!isFinite(dep)||dep<0||!isFinite(rent)||rent<0) return hint('보증금과 월세를 넣으면 바로 알려 드려요.');
+  const c=lawCalc(dep,rent,reg), gap=Math.abs(c.lim-c.conv);
+  const box=c.ok?'background:#e8f5ec;border:1px solid #b8dfc3;color:#173d25':'background:#fdecea;border:1px solid #f3c1bb;color:#5a1d16';
+  const li=t=>'<li style="margin:4px 0">'+t+'</li>';
+  let items;
+  if(c.ok){
+    const r5=Math.floor(rent*1.05*10)/10, d5=Math.floor(dep*1.05*10)/10;
+    items=li('사업자등록을 하고 가게를 넘겨받으면 건물주가 바뀌어도 계속 영업할 수 있어요(대항력).')
+      +li('확정일자를 받아 두면 경매가 나도 순위에 따라 보증금을 돌려받을 수 있어요(우선변제).')
+      +li('내가 원하면 처음 계약부터 최대 <b>10년</b>까지 갱신을 요구할 수 있어요.')
+      +li('재계약 때 월세·보증금은 <b>5% 이내</b>로만 올릴 수 있어요. 지금 조건이면 월세 최대 <b>'+won(r5)+'</b>, 보증금 최대 <b>'+won(d5)+'</b>이고, 올린 뒤 1년 안에는 다시 못 올려요.')
+      +li('새 임차인을 구할 때 건물주가 권리금 받는 것을 방해하지 못해요.');
+  }else{
+    items=li('<b>확정일자 우선변제, 소액임차인 최우선변제, 월세 5% 인상 한도는 적용되지 않아요.</b> 월세를 올리는 조건은 계약서에 미리 구체적으로 적어 두세요.')
+      +li('그래도 사업자등록+인도로 생기는 대항력, 최대 10년 갱신 요구, 권리금 회수 기회 보호는 적용돼요.')
+      +li('보증금을 지키려면 건물의 근저당·압류 같은 선순위 권리를 계약 전에 등기부등본으로 꼭 확인하세요.');
+  }
+  const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:14px"><span style="white-space:nowrap">'+a+'</span><span style="text-align:right">'+b+'</span></div>';
+  return '<div style="'+box+';border-radius:12px;padding:10px 12px;margin:10px 0 6px;font-size:15px;line-height:1.5"><b>'+(c.ok?'보호 범위 안이에요':'기준을 넘어요')+'</b> · '+(c.ok?'기준까지 '+won(Math.round(gap))+' 여유':won(Math.round(gap))+' 초과')+'</div>'
+    +row('환산보증금','<b>'+won(Math.round(c.conv))+'</b>')
+    +'<div class="muted" style="font-size:12px;text-align:right;margin-top:-2px">보증금 + 월세×100</div>'
+    +row(esc(c.name)+' 기준',won(c.lim))
+    +'<ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5">'+items+'</ul>';
+}
+function lawRun(){
+  const n=k=>{const e=$('#law-'+k);return e&&e.value!==''?Number(e.value):NaN};
+  const o=$('#lawOut');if(!o)return;
+  const reg=$('#law-reg').value;
+  o.innerHTML=lawHtml(n('dep'),n('rent'),reg);
+  lawSave({dep:$('#law-dep').value,rent:$('#law-rent').value,reg:reg});
+}
+function lawOpen(id){
+  const v=lawLoad(), s=id?shops.find(x=>x.id===id):null;
+  if(s){v.dep=isNum(s.deposit)?String(s.deposit):'';v.rent=isNum(s.rent)?String(s.rent):'';v.reg=lawGuess(s.addr)}
+  const f=(k,lb,ph)=>'<div class="fld"><label for="law-'+k+'">'+lb+'</label><input id="law-'+k+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+ph+'" value="'+esc(v[k])+'"></div>';
+  $('#lawBody').innerHTML='<div class="fld"><label for="law-pick">저장한 상가에서 가져오기</label><select id="law-pick"><option value="">직접 입력</option>'+shops.map(x=>'<option value="'+esc(x.id)+'"'+(s&&s.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div>'
+    +'<p class="unit" style="margin:0;font-size:13px">단위는 <b>만원</b>이에요.</p>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+f('dep','보증금 <span class="unit">(만원)</span>','예: 5000')+f('rent','월세 <span class="unit">(만원)</span>','예: 300')+'</div>'
+    +'<div class="fld"><label for="law-reg">지역</label><select id="law-reg">'+LAW_REG.map(r=>'<option value="'+r.k+'"'+(v.reg===r.k?' selected':'')+'>'+r.n+'</option>').join('')+'</select></div>'
+    +'<div id="lawOut"></div>'
+    +'<p class="unit" style="margin:8px 0 0;font-size:12px">기준 금액은 2019년 4월 2일 이후 계약에 적용되는 값(서울 9억 · 과밀억제권역과 부산 6.9억 · 광역시 등 5.4억 · 그 밖 3.7억)이에요. 과밀억제권역은 인천·성남·고양·부천 등, 광역시 등에는 세종·파주·화성·안산·용인·김포·광주가 들어가요. 계약 날짜에 따라 기준이 다를 수 있고 법도 바뀔 수 있으니, 참고용으로만 보고 중요한 계약 전에는 국가법령정보센터나 상담 기관에서 확인하세요.</p>';
+  lawRun();
+  const d=$('#lawDlg'); d.style.setProperty('--sh','78dvh'); if(!d.open)d.show();
+}
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='law-dep'||id==='law-rent')lawRun()});
+document.addEventListener('change',e=>{
+  const id=e.target&&e.target.id;
+  if(id==='law-reg') lawRun();
+  if(id==='law-pick'){const s=shops.find(x=>x.id===e.target.value);if(s){$('#law-dep').value=isNum(s.deposit)?s.deposit:'';$('#law-rent').value=isNum(s.rent)?s.rent:'';$('#law-reg').value=lawGuess(s.addr);lawRun()}}
+});
 /* ── 다음 상담일을 캘린더에 넣기 (구글 캘린더 링크 / .ics 파일) ── */
 const BS=String.fromCharCode(92), LF=String.fromCharCode(10), CRLF=String.fromCharCode(13,10);
 function calInfo(s){
@@ -1420,6 +1500,7 @@ function sheetDrag(dlg,grab){
 }
 sheetDrag($('#calcDlg'),$('#calcGrab'));
 sheetDrag($('#feeDlg'),$('#feeGrab'));
+sheetDrag($('#lawDlg'),$('#lawGrab'));
 sheetDrag($('#chkDlg'),$('#chkGrab'));
 sheetDrag($('#cmpDlg'),$('#cmpGrab'));
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
@@ -1615,6 +1696,8 @@ document.addEventListener('click',e=>{
     case 'calcClose':$('#calcDlg').close();break;
     case 'feeOpen':$('#menuDlg').close();feeOpen();break;
     case 'feeClose':$('#feeDlg').close();break;
+    case 'lawOpen':$('#menuDlg').close();lawOpen(id);break;
+    case 'lawClose':$('#lawDlg').close();break;
     case 'cmpOpen':$('#menuDlg').close();cmp.ids=[];cmp.view='pick';cmpRender();$('#cmpDlg').style.setProperty('--sh','72dvh');if(!$('#cmpDlg').open)$('#cmpDlg').show();break;
     case 'cmpToggle':{const i=cmp.ids.indexOf(id);if(i>=0)cmp.ids.splice(i,1);else if(cmp.ids.length>=3){toast('최대 3곳까지 비교할 수 있어요');break}else cmp.ids.push(id);cmpRender();break}
     case 'cmpGo':if(cmp.ids.length>=2){cmp.view='result';cmpRender()}break;
