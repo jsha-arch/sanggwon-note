@@ -195,6 +195,25 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .next{margin-top:6px;font-size:12.5px;font-weight:600;color:var(--accent)}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .quick .btn{min-height:34px;padding:0 10px;font-size:13px;font-weight:600}
+/* 인쇄·PDF 저장용 한 장 리포트: 화면에는 숨기고 인쇄할 때만 보입니다 */
+#printArea{display:none}
+@media print{
+  @page{margin:14mm}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#111;font-size:11pt;line-height:1.5;font-family:inherit}
+  #printArea h1{font-size:19pt;margin:0 0 2px}
+  #printArea .pr-sub{color:#444;margin:0 0 10px;font-size:11pt}
+  #printArea h3{font-size:12pt;margin:14px 0 5px;padding-bottom:3px;border-bottom:1.5px solid #222}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border:1px solid #bbb;padding:4px 8px;text-align:left;vertical-align:top;font-size:10.5pt}
+  #printArea th{width:27%;background:#f1f1f1;font-weight:600}
+  #printArea .pr-ph{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  #printArea .pr-ph img{width:100%;max-height:62mm;object-fit:cover;border:1px solid #bbb}
+  #printArea .pr-log{margin:0 0 6px;padding:0 0 5px;border-bottom:1px dotted #bbb;break-inside:avoid}
+  #printArea .pr-memo{white-space:pre-wrap}
+  #printArea .pr-foot{margin-top:16px;color:#666;font-size:9pt}
+}
 .fld input[type=date]{width:100%;min-height:46px;border:1px solid #d5d0c2;border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
 #logDlg .seg button{flex:1;white-space:nowrap}
 /* ── 단계 진행 막대 · 자동 기록 · 월별 실적 ── */
@@ -323,7 +342,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.35</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.36</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -440,7 +459,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.35 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.36 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -555,6 +574,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 </dialog>
 <div class="toast" id="toast" popover="manual" hidden role="status"></div>
 
+<div id="printArea" aria-hidden="true"></div>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="config.local.js" onerror="this.remove()"></script>
@@ -793,7 +813,7 @@ function renderDetail(){
   const map='https://map.naver.com/p/search/'+encodeURIComponent(s.addr);
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
-      <button class="btn" data-act="share">공유</button><button class="btn" data-act="edit">수정</button></div>
+      <button class="btn" data-act="share">공유</button><button class="btn" data-act="print">인쇄·PDF</button><button class="btn" data-act="edit">수정</button></div>
     ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
@@ -1319,6 +1339,38 @@ function chkRender(){
     <p class="unit" style="margin:0;font-size:12px">고른 버튼을 한 번 더 누르면 선택이 풀려요. 기록은 구글 시트(점검표 탭)에도 저장돼요.</p>`;
   body.scrollTop=st;
 }
+/* ── 인쇄·PDF 저장: 상가 한 곳을 A4 한 장 리포트로 (연락처·계약 가능성 점수는 넣지 않음) ── */
+function printHtml(s){
+  const v=chkLoad(s.id), jj=jeonse(s), pp=perPyeong(s);
+  const tr=(a,b)=>'<tr><th>'+esc(a)+'</th><td>'+b+'</td></tr>';
+  let h='<h1>'+esc(s.name)+'</h1><p class="pr-sub">'+esc(s.addr)+(s.floor?' · '+esc(s.floor):'')+'</p>';
+  h+='<h3>핵심 조건</h3><table>'
+    +tr('보증금',esc(won(s.deposit)))+tr('월세',esc(rentTxt(s.rent)))+tr('권리금',esc(premiumTxt(s.premium)))
+    +tr('전용면적',isNum(s.pyeong)?s.pyeong+'평 (약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡)':'-')
+    +tr('환산보증금',jj===null?'-':esc(won(jj))+' (보증금 + 월세×100)')
+    +tr('평당 월세',pp===null?'-':pp+'만')
+    +tr('진행 단계 · 등급',esc(s.stage)+' · '+(s.grade==='-'?'미정':esc(s.grade)))
+    +(nextDate(s)?tr('다음 상담',esc(fmtD(nextDate(s)))):'')+'</table>';
+  CHK.forEach(([g,list])=>{
+    const rows=list.filter(([k])=>v.items[k]).map(([k,lb])=>tr(lb,esc(chkList(v.items[k],k).join(', '))));
+    if(rows.length) h+='<h3>현장 점검 · '+esc(g)+'</h3><table>'+rows.join('')+'</table>';
+  });
+  if(v.note) h+='<h3>점검 메모</h3><div class="pr-memo">'+esc(v.note)+'</div>';
+  const logs=s.logs.filter(l=>!isSys(l));
+  if(logs.length) h+='<h3>상담 이력</h3>'+logs.map(l=>'<div class="pr-log"><b>'+esc(fmtD(l.date))+' · '+esc(l.kind)+'</b><br>'+esc(l.text)+(l.next?'<br>→ 다음 상담 '+esc(fmtD(l.next)):'')+'</div>').join('');
+  if(s.memo) h+='<h3>메모</h3><div class="pr-memo">'+esc(s.memo)+'</div>';
+  const ph=allPhotos(s).slice(0,4);
+  if(ph.length) h+='<h3>사진</h3><div class="pr-ph">'+ph.map(p=>'<img alt="" src="'+p+'">').join('')+'</div>';
+  h+='<div class="pr-foot">상가노트에서 출력 · '+esc(new Date().toLocaleDateString('ko-KR'))+' · 참고용 자료입니다.</div>';
+  return h;
+}
+function printShop(s){
+  const a=$('#printArea'); a.innerHTML=printHtml(s);
+  const t=document.title; document.title=s.name+' 상가 리포트';
+  const done=()=>{document.title=t;a.innerHTML='';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>window.print(),80);
+}
 /* ── 상가 요약 공유 (카톡·문자 등으로 보낼 글을 만들어 공유창을 열고, 안 되면 복사합니다) ── */
 function shareText(s){
   const v=chkLoad(s.id), jj=jeonse(s), pp=perPyeong(s), L=[];
@@ -1691,6 +1743,7 @@ document.addEventListener('click',e=>{
     case 'back':closeDetail();break;
     case 'edit':if(cur)openForm(cur.id);break;
     case 'share':if(cur)shareShop(cur);break;
+    case 'print':if(cur)printShop(cur);break;
     case 'calGoogle':if(cur)calGoogle(cur);break;
     case 'calIcs':if(cur)calIcs(cur);break;
     case 'stage':ui.stage=v;render();break;
