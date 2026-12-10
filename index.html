@@ -323,7 +323,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.33</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.34</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -415,7 +415,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
       <div class="fld"><label for="l-date">상담일</label><input id="l-date" type="date"></div>
       <div class="fld"><span class="lb">방법</span><div class="seg" id="l-kind"></div></div>
       <div class="fld"><label for="l-text">내용 <span class="req">*</span></label>
-        <textarea id="l-text" maxlength="1000" placeholder="무슨 이야기를 했나요? 조건, 분위기, 약속한 것"></textarea></div>
+        <textarea id="l-text" maxlength="1000" placeholder="무슨 이야기를 했나요? 조건, 분위기, 약속한 것"></textarea>
+        <div class="quick" id="l-quick" aria-label="빠른 문구"></div></div>
       <div class="fld"><label for="l-next">다음 상담일 <span class="unit">(없으면 비워 두세요)</span></label>
         <input id="l-next" type="date">
         <div class="quick">
@@ -438,7 +439,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.33 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.34 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -954,6 +955,8 @@ function submitForm(e){
 
 /* ── 상담 기록 입력 ── */
 let logEdit=null, logKind='방문';
+/* 빠른 문구: 누르면 내용 칸에 문구가 덧붙습니다 (현장에서 타자 없이 기록) */
+const LOGQ=['유동인구 많음','유동인구 적음','권리금 조정 가능','월세 조정 가능','임대인 호의적','시설 상태 양호','수리 필요','경쟁 업체 많음','서류 요청함','재방문 예정'];
 function setKind(k){
   logKind=k;
   $('#l-kind').innerHTML=KINDS.map(x=>`<button type="button" class="${x===k?'on':''}" data-act="logKind" data-v="${x}">${x}</button>`).join('');
@@ -969,6 +972,7 @@ function openLog(logId){
   $('#l-err').textContent='';$('#l-text').classList.remove('bad');
   $('#l-del').hidden=!l;
   setKind(l?l.kind:'방문');
+  $('#l-quick').innerHTML=LOGQ.map((q,i)=>`<button type="button" class="btn" data-act="logQuick" data-v="${i}">${esc(q)}</button>`).join('');
   $('#logDlg').showModal();
   $('#l-text').focus();
 }
@@ -1680,6 +1684,7 @@ document.addEventListener('click',e=>{
     case 'addLog':openLog();break;
     case 'editLog':openLog(id);break;
     case 'logKind':setKind(v);break;
+    case 'logQuick':{const t=$('#l-text'),p=LOGQ[Number(v)];if(!p)break;const cur=t.value.trim();if(cur.includes(p)){t.focus();break}const nx=cur?cur+', '+p:p;if(nx.length<=1000){t.value=nx;t.focus();t.setSelectionRange(nx.length,nx.length)}break}
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
     case 'delLog':deleteLog();break;
