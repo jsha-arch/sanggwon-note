@@ -275,6 +275,11 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 .cmp td.best{color:#0f6b5c;font-weight:800;background:#f0f8f5}
 .cmpname{border:0;background:none;padding:0;min-height:0;font-weight:800;font-size:13.5px;text-decoration:underline;color:var(--ink);word-break:keep-all}
 .plan{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
+.starm{color:#e0a100}
+.dbar .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
+.btn.stron{color:#b07d00;border-color:#e0a100;background:#fff8e0}
+.routes{display:flex;gap:6px;flex-wrap:wrap}
+.rbtn{display:inline-block;padding:6px 12px;border:1px solid #cfd8d5;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;color:#0f6b5c;background:#fff}
 .plan.now{border-color:#0f6b5c}
 .plan.pro{background:#f4faf8}
 .plan .ph2{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
@@ -344,7 +349,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.45</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.46</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -475,7 +480,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.45 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.46 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -718,6 +723,7 @@ function clean(o){
     check:cleanChk(o.check),
     hi:(Array.isArray(o.hi)?o.hi:[]).filter(x=>typeof x==='string'&&/^[0-9a-f]{1,8}$/.test(x)).slice(0,8),
     leaseStart:DATE_RE.test(o.leaseStart||'')?o.leaseStart:'', leaseEnd:DATE_RE.test(o.leaseEnd||'')?o.leaseEnd:'',
+    star:o.star===true,
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
     _dirty:o._dirty===true, _synced:o._synced===true
   };
@@ -734,7 +740,7 @@ function save(){
 }
 
 /* ── 화면 상태 ── */
-const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false,here:null,flt:{}};
+const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false,here:null,flt:{},starOnly:false};
 /* 조건 필터: 보증금·월세·권리금 상한, 전용면적 범위. 비워 두면 그 조건은 안 겁니다(값이 비어 있는 상가는 그 조건을 걸면 숨겨져요) */
 const FLT=[['dep','보증금 이하','만원','deposit'],['rent','월세 이하','만원','rent'],['prem','권리금 이하','만원','premium'],['pmin','전용면적 최소','평','pyeong'],['pmax','전용면적 최대','평','pyeong']];
 const fltOn=k=>ui.flt[k]!==undefined&&ui.flt[k]!==''&&isFinite(Number(ui.flt[k]));
@@ -760,6 +766,14 @@ function distKm(s){
   const rad=x=>x*Math.PI/180,dLa=rad(g[0]-ui.here[0]),dLo=rad(g[1]-ui.here[1]);
   const a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(rad(ui.here[0]))*Math.cos(rad(g[0]))*Math.sin(dLo/2)*Math.sin(dLo/2);
   return 2*6371*Math.asin(Math.sqrt(a));
+}
+/* 길찾기: 누를 때만 주소(또는 찾아 둔 위치)가 해당 지도 앱·사이트로 넘어갑니다. */
+function routeLinks(s){
+  const g=geo[geoQ(s.addr)], has=Array.isArray(g), nm=encodeURIComponent((s.name||s.addr).replace(/[,\/?#%]/g,' ')), ad=encodeURIComponent(s.addr);
+  const naver=has?`https://map.naver.com/p/directions/-/${g[1]},${g[0]},${nm}/-/transit`:`https://map.naver.com/p/search/${ad}`;
+  const kakao=has?`https://map.kakao.com/link/to/${nm},${g[0]},${g[1]}`:`https://map.kakao.com/?q=${ad}`;
+  const google=`https://www.google.com/maps/dir/?api=1&destination=${has?g[0]+','+g[1]:ad}`;
+  return [['네이버',naver],['카카오',kakao],['구글',google]].map(([t,u])=>`<a class="rbtn" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`).join('');
 }
 const distTxt=km=>km<0.995?Math.round(km*100)*10+'m':(Math.round(km*10)/10)+'km';
 function nearCancel(){ui.sort='recent';$('#sort').value='recent';render()}
@@ -790,7 +804,7 @@ function matches(s,q){
 }
 function visible(){
   const lim=addDays(today(),7);
-  let a=shops.filter(s=>matches(s,ui.q)&&passFlt(s)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
+  let a=shops.filter(s=>matches(s,ui.q)&&passFlt(s)&&(!ui.starOnly||s.star)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
   const byRecent=(x,y)=>y.updated-x.updated;
   if(ui.todo){a.sort((x,y)=>todoKey(x).localeCompare(todoKey(y))||byRecent(x,y));return a}
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
@@ -816,7 +830,9 @@ function renderChips(){
   const fc=fltCount();
   /* 조건 필터 칩은 '조건협의'와 '계약진행' 사이에 둡니다 */
   const fb=`<button class="chip${fc?' on':''}" data-act="fltOpen">조건 필터${fc?'<b>'+fc+'</b>':''}</button>`;
-  $('#chips').innerHTML=mk('전체',base.length)+STAGES.map(s=>mk(s,base.filter(x=>x.stage===s).length)+(s==='조건협의'?fb:'')).join('');
+  const sn=shops.filter(s=>s.star).length;
+  const sb=(sn||ui.starOnly)?`<button class="chip${ui.starOnly?' on':''}" data-act="starOnly" aria-pressed="${ui.starOnly}">★ 별표<b>${sn}</b></button>`:'';
+  $('#chips').innerHTML=mk('전체',base.length)+STAGES.map(s=>mk(s,base.filter(x=>x.stage===s).length)+(s==='조건협의'?fb:'')).join('')+sb;
 }
 
 function renderList(){
@@ -841,7 +857,7 @@ function renderList(){
       ${s.photo?`<img class="ph" alt="" src="${s.photo}">`:''}<div class="crow">
       <div class="grade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div class="body">
-        <div class="t"><b>${esc(s.name)}</b><span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></div>
+        <div class="t"><b>${s.star?'<span class="starm" aria-label="별표">★</span> ':''}${esc(s.name)}</b><span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></div>
         <div class="addr">${esc(s.addr)}</div>
         <div class="nums">
           <div><i>보증금</i><b>${won(s.deposit)}</b></div>
@@ -899,7 +915,7 @@ function renderDetail(){
   const map='https://map.naver.com/p/search/'+encodeURIComponent(s.addr);
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
-      <button class="btn" data-act="share">공유</button><button class="btn" data-act="print">인쇄·PDF</button><button class="btn" data-act="edit">수정</button></div>
+      <button class="btn${s.star?' stron':''}" data-act="star" aria-pressed="${!!s.star}" aria-label="별표" title="별표">${s.star?'★':'☆'}</button><button class="btn" data-act="share">공유</button><button class="btn" data-act="print">인쇄·PDF</button><button class="btn" data-act="edit">수정</button></div>
     ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
@@ -952,6 +968,7 @@ ${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span
 
     <div class="sec"><h3>정보</h3><div class="rows">
       <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>
+      <div class="rw"><i>길찾기</i><span class="routes">${routeLinks(s)}</span></div>
       <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
@@ -1352,8 +1369,8 @@ const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 
 const xlease=new Set();
 const xchk=new Set(); /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
 function applyServer(list,sent){
-  const srv=new Map();
-  list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id))srv.set(n.id,n)});
+  const srv=new Map(), noStar=new Set();
+  list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id)){srv.set(n.id,n);if(typeof r.star!=='boolean')noStar.add(n.id)}});
   const next=[];
   shops.forEach(l=>{
     const n=srv.get(l.id);
@@ -1361,7 +1378,7 @@ function applyServer(list,sent){
       srv.delete(l.id);
       const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
       if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
-      else{n._dirty=false;n._synced=true;if(!n.photo&&l.photo)n.photo=l.photo;
+      else{n._dirty=false;n._synced=true;if(noStar.has(l.id))n.star=l.star; /* 서버가 아직 별표를 모를 때는 이 기기 값 유지 */if(!n.photo&&l.photo)n.photo=l.photo;
         if(!n.check&&l.check){n.check=l.check;if(Object.keys(l.check.items).length||l.check.note)xchk.add(n.id)} /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
         if(!n.photos.length&&l.photos&&l.photos.length&&l.updated>=n.updated){n.photos=l.photos;xmig.add(n.id)}
         if(!n.leaseEnd&&l.leaseEnd&&l.updated>=n.updated){n.leaseStart=l.leaseStart;n.leaseEnd=l.leaseEnd;xlease.add(n.id)} /* 서버가 아직 계약 기간을 모를 때 폰에만 있는 값 */
@@ -1977,7 +1994,9 @@ document.addEventListener('click',e=>{
     case 'stage':ui.stage=v;render();break;
     case 'todo':ui.todo=!ui.todo;render();break;
     case 'tabTodo':closeMap();if(!todoShops().length){toast('7일 안에 챙길 상담이 없어요');break}ui.todo=true;ui.sel=null;render();scrollTo({top:0,behavior:'smooth'});break;
-    case 'reset':ui.q='';ui.stage='전체';ui.todo=false;ui.flt={};$('#q').value='';render();break;
+    case 'starOnly':ui.starOnly=!ui.starOnly;render();break;
+    case 'star':if(cur){cur.star=!cur.star;cur.updated=Date.now();cur._dirty=true;commit();render();toast(cur.star?'별표를 달았어요':'별표를 뺐어요')}break;
+    case 'reset':ui.q='';ui.stage='전체';ui.todo=false;ui.starOnly=false;ui.flt={};$('#q').value='';render();break;
     case 'setStage':if(cur){changeStage(cur,v);cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'setGrade':if(cur){cur.grade=v;cur.updated=Date.now();cur._dirty=true;commit();render()}break;
     case 'del':
