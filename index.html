@@ -282,7 +282,9 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 .starm{color:#e0a100}
 .dbar .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
 .btn.stron{color:#b07d00;border-color:#e0a100;background:#fff8e0}
-.routes{display:flex;gap:6px;flex-wrap:wrap}
+.routes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.routes.top{margin:2px 0 12px}
+.routes .rl{font-size:13px;font-weight:700;color:#555;margin-right:2px}
 .rbtn{display:inline-block;padding:6px 12px;border:1px solid #cfd8d5;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;color:#0f6b5c;background:#fff}
 .plan.now{border-color:#0f6b5c}
 .plan.pro{background:#f4faf8}
@@ -353,7 +355,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.47</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.48</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -484,7 +486,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.47 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.48 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
@@ -924,6 +926,7 @@ function renderDetail(){
     ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
     <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
       <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
+    <div class="routes top"><span class="rl">길찾기</span>${routeLinks(s)}</div>
 
     <div class="sec"><h3>핵심 조건</h3><div class="tiles">
       <div class="tile"><i>보증금</i><b>${won(s.deposit)}</b></div>
@@ -972,9 +975,7 @@ ${(()=>{const d=dealScore(s);return `<div class="sec"><h3>계약 가능성 <span
     </div></div>
 
     <div class="sec"><h3>정보</h3><div class="rows">
-      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>
-      <div class="rw"><i>길찾기</i><span class="routes">${routeLinks(s)}</span></div>
-      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
+      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>수정</i><span class="muted">${ago(s.updated)} · 등록 ${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
