@@ -509,6 +509,44 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 .toast[hidden]{display:none}
 .btn.rec{background:#c0392b;border-color:#c0392b;color:#fff}
 .toast button{margin-left:14px;background:none;border:0;color:#7fe3c0;font:inherit;font-weight:800;min-height:32px;padding:0 4px;cursor:pointer}
+
+/* 직방 스타일 목록·상세 */
+.lcard{display:flex;gap:12px;padding:12px;align-items:stretch}
+.lph{position:relative;flex:none;width:108px;height:108px;border-radius:12px;overflow:hidden;background:#eef1f0}
+.lph img{width:100%;height:100%;object-fit:cover;display:block}
+.lph-ph{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#9aa5a2}
+.lgrade{position:absolute;left:6px;top:6px;min-width:24px;height:24px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.lbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ltop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
+.ltop .stage{margin-left:4px;font-size:11.5px;padding:0 8px}
+.lprice{font-size:18px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#111}
+.lname{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsub{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ltags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.ltag{font-size:11.5px;font-weight:700;border-radius:5px;padding:2px 7px;background:#eef3f1;color:#2b6a5d}
+.ltag.sc-hi{background:#e3f3e6;color:#1d7a3a}.ltag.sc-mid{background:#fff3da;color:#9a6700}.ltag.sc-lo{background:#f0f0f0;color:#666}.ltag.ok{background:#e3f3e6;color:#1d7a3a}
+.lbody .next{margin-top:3px}
+.hero{position:relative;margin:0 -16px 12px}
+.hero .dphoto{border-radius:0;max-height:320px;height:min(62vw,320px);margin:0}
+.hcount{position:absolute;right:12px;bottom:12px;border:0;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:5px 12px;cursor:pointer}
+.dtop{margin:4px 0 14px}
+.dkind{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);font-weight:700}
+.dkind .stage{font-size:12px}
+.dgrade{font-size:12px;font-weight:800;border-radius:6px;padding:1px 8px}
+.dprice{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.dprice small{font-size:17px;font-weight:700;margin-left:3px}
+.dname{margin:2px 0 0;font-size:16px;font-weight:700}
+.dtop .addr{white-space:normal;font-size:13.5px;margin-top:2px}
+.ddesc{margin:8px 0 0;font-size:15px;line-height:1.45;color:#444}
+.dfacts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.dfacts i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.dfacts b{display:block;font-size:15.5px;margin-top:2px}
+.dcta{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
+.dcta .heart{flex:none;width:40px;height:40px;border:0;background:none;font-size:27px;line-height:1;color:#e0a100;cursor:pointer}
+.dcta .cprice{flex:1;min-width:0}
+.dcta .cprice b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.dcta .cprice small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.dcta .cta{flex:none;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:800;padding:13px 22px;text-decoration:none;cursor:pointer}
 </style>
 </head>
 <body>
@@ -796,7 +834,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.69</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.70</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -971,7 +1009,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.69 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.70 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1130,6 +1168,7 @@ function won(m){
   const eok=Math.floor(m/10000), man=Math.round(m%10000);
   return (eok?eok+'억':'')+(man?(eok?' ':'')+man.toLocaleString('ko-KR')+'만':'');
 }
+const numTxt=m=>isNum(m)?Number(m).toLocaleString('ko-KR'):'-';
 const premiumTxt=m=>!isNum(m)?'-':m===0?'무권리':won(m);
 const rentTxt=m=>isNum(m)?(m===0?'0':won(m)):'-';
 function jeonse(s){return isNum(s.deposit)&&isNum(s.rent)?s.deposit+s.rent*100:null} /* 환산보증금 = 보증금 + 월세×100 */
@@ -1344,21 +1383,19 @@ function renderList(){
     const pp=perPyeong(s);
     const dk=ui.sort==='near'?distKm(s):null;
     const meta=[dk!==null?'내 위치에서 '+distTxt(dk):'',s.floor,isNum(s.pyeong)?s.pyeong+'평':'',pp!==null?'평당 월세 '+pp+'만':'',ago(s.updated)].filter(Boolean).join(' · ');
-    return `<div class="card${ui.sel===s.id?' sel':''}" role="button" tabindex="0" data-act="open" data-id="${esc(s.id)}">
-      ${s.photo?`<img class="ph" alt="" src="${s.photo}">`:''}<div class="crow">
-      <div class="grade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</div>
-      <div class="body">
-        <div class="t"><b>${s.star?'<span class="starm" aria-label="별표">★</span> ':''}${esc(s.name)}</b><span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></div>
-        <div class="addr">${esc(s.addr)}</div>
-        <div class="nums">
-          <div><i>보증금</i><b>${won(s.deposit)}</b></div>
-          <div><i>월세</i><b>${rentTxt(s.rent)}</b></div>
-          <div><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
-        </div>
-        <div class="meta">${esc(meta)}${(()=>{const d=dealScore(s);return `<span class="dscore ${d.cls}">${s.stage==='계약완료'?'계약 완료':'가능성 '+d.score}</span>`})()}</div>
-        ${nextDate(s)?`<div class="next ${dueInfo(nextDate(s)).c}">다음 상담 ${fmtD(nextDate(s))} · ${dueInfo(nextDate(s)).t}</div>`:''}
-        ${(()=>{const i=leaseDue(s);return i?`<div class="next ${i.cls}">계약 종료 ${fmtFull(i.end)} · ${esc(i.text)}</div>`:''})()}
-      </div></div></div>`;
+    const dsc=dealScore(s), nx=nextDate(s), li=leaseDue(s);
+    const tags=[s.stage==='계약완료'?'<span class="ltag ok">계약 완료</span>':'<span class="ltag '+dsc.cls+'">가능성 '+dsc.score+'</span>',isNum(s.premium)?'<span class="ltag">'+(s.premium===0?'무권리':'권리금 '+premiumTxt(s.premium))+'</span>':'',pp!==null?'<span class="ltag">평당 '+pp+'만</span>':''].join('');
+    return `<div class="card lcard${ui.sel===s.id?' sel':''}" role="button" tabindex="0" data-act="open" data-id="${esc(s.id)}">
+      <div class="lph">${s.photo?`<img alt="" src="${s.photo}">`:'<span class="lph-ph">사진 없음</span>'}<span class="lgrade ${gClass(s.grade)}" title="후보 등급">${s.grade==='-'?'미정':esc(s.grade)}</span></div>
+      <div class="lbody">
+        <div class="ltop"><span class="lkind">상가 <span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span></span>${s.star?'<span class="starm" aria-label="별표">★</span>':''}</div>
+        <div class="lprice">월세 ${numTxt(s.deposit)}/${numTxt(s.rent)}</div>
+        <div class="lname">${esc(s.name)}</div>
+        <div class="lsub">${esc([dk!==null?'내 위치에서 '+distTxt(dk):'',s.addr,s.floor,isNum(s.pyeong)?s.pyeong+'평':''].filter(Boolean).join(' · '))}</div>
+        <div class="ltags">${tags}</div>
+        ${nx?`<div class="next ${dueInfo(nx).c}">다음 상담 ${fmtD(nx)} · ${dueInfo(nx).t}</div>`:''}
+        ${li?`<div class="next ${li.cls}">계약 종료 ${fmtFull(li.end)} · ${esc(li.text)}</div>`:''}
+      </div></div>`;
   }).join('');
 }
 
@@ -1407,9 +1444,20 @@ function renderDetail(){
   el.innerHTML=`<div class="dwrap">
     <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
       <button class="btn${s.star?' stron':''}" data-act="star" aria-pressed="${!!s.star}" aria-label="별표" title="별표">${s.star?'★':'☆'}</button><button class="btn" data-act="share">공유</button><button class="btn" data-act="print">인쇄·PDF</button><button class="btn" data-act="edit">수정</button></div>
-    ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
-    <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
-      <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
+    ${(()=>{const L=allPhotos(s);return L.length?`<div class="hero"><img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in"><button type="button" class="hcount" data-act="pv" data-v="0">1 / ${L.length} 전체보기</button></div>`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
+    <div class="dtop">
+      <div class="dkind">상가 <span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span> <span class="dgrade ${gClass(s.grade)}">후보 ${s.grade==='-'?'미정':esc(s.grade)}</span></div>
+      <div class="dprice">월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}<small>만원</small></div>
+      <h2 class="dname">${esc(s.name)}</h2>
+      <div class="addr">${esc(s.addr)}</div>
+      ${(s.memo||'').trim()?`<p class="ddesc">${esc((s.memo||'').trim().split('\n')[0].slice(0,90))}</p>`:''}
+      <div class="dfacts">
+        <div><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
+        <div><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평 ('+(Math.round(s.pyeong*3.3058*10)/10)+'㎡)':'-'}</b></div>
+        <div><i>층</i><b>${s.floor?esc(s.floor):'-'}</b></div>
+        <div><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b></div>
+      </div>
+    </div>
     <div class="routes top"><span class="rl">길찾기</span>${routeLinks(s)}</div>
 
     <div class="sec"><h3>핵심 조건</h3><div class="tiles">
@@ -1438,7 +1486,8 @@ function renderDetail(){
     <p class="unit" style="text-align:center;margin:16px 0 0;font-size:13px">진행 단계·계약 기간·상담 이력·후보 등급·메모는 아래 <b>⋯ 더보기</b>에서 볼 수 있어요.</p>
 
     <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
-  </div>`;
+  </div>
+  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}</b><small>${jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${phone?`<a class="cta" href="tel:${esc(phone)}">전화 문의</a>`:'<button class="cta" data-act="edit">연락처 넣기</button>'}</div>`;
 }
 function subCard(k,s){
   switch(k){
