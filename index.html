@@ -893,7 +893,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.79</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.80</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1069,7 +1069,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.79 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.80 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1285,6 +1285,15 @@ function leaseDue(s){
   return i;
 }
 const leaseKey=i=>i.phase==='before'?i.open:i.phase==='open'?i.close:i.end; /* 챙기기 목록 정렬용 날짜 */
+/* 예상 수익 계산 입력값: {sales,cost,labor,etc,fit} 숫자 글자만. 비어 있으면 null */
+const CALC_KEYS=['sales','cost','labor','etc','fit'];
+function cleanCalc(c){
+  if(typeof c==='string'){if(!c)return null;try{c=JSON.parse(c)}catch(e){return null}}
+  if(!c||typeof c!=='object')return null;
+  const out={};let any=false;
+  CALC_KEYS.forEach(k=>{let v=c[k];if(typeof v==='number')v=String(v);if(typeof v==='string'&&/^[0-9]*\.?[0-9]*$/.test(v)&&v.length<=12){out[k]=v;if(v&&!(k==='cost'&&v==='35'))any=true}});
+  return any?out:null;
+}
 function clean(o){
   if(!o||typeof o!=='object') return null;
   const name=str(o.name,60), addr=str(o.addr,120);
@@ -1302,6 +1311,7 @@ function clean(o){
     hi:(Array.isArray(o.hi)?o.hi:[]).filter(x=>typeof x==='string'&&/^[0-9a-f]{1,8}$/.test(x)).slice(0,8),
     leaseStart:DATE_RE.test(o.leaseStart||'')?o.leaseStart:'', leaseEnd:DATE_RE.test(o.leaseEnd||'')?o.leaseEnd:'',
     star:o.star===true,
+    calc:cleanCalc(o.calc),
     created:isNum(o.created)?o.created:now, updated:isNum(o.updated)?o.updated:now,
     _dirty:o._dirty===true, _synced:o._synced===true
   };
@@ -2166,8 +2176,8 @@ const xmig=new Set(); /* 서버가 아직 추가 사진을 모를 때 폰에만 
 const xlease=new Set();
 const xchk=new Set(); /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
 function applyServer(list,sent){
-  const srv=new Map(), noStar=new Set();
-  list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id)){srv.set(n.id,n);if(typeof r.star!=='boolean')noStar.add(n.id)}});
+  const srv=new Map(), noStar=new Set(), noCalc=new Set();
+  list.forEach(r=>{const n=clean(r);if(n&&!srv.has(n.id)){srv.set(n.id,n);if(typeof r.star!=='boolean')noStar.add(n.id);if(typeof r.calc!=='string')noCalc.add(n.id)}});
   const next=[];
   shops.forEach(l=>{
     const n=srv.get(l.id);
@@ -2175,7 +2185,7 @@ function applyServer(list,sent){
       srv.delete(l.id);
       const sentNow=sent.has(l.id)&&sent.get(l.id)===l.updated;
       if(l._dirty&&!sentNow) next.push(l);                 // 동기화 중에 다시 고친 건 내 것을 유지
-      else{n._dirty=false;n._synced=true;if(noStar.has(l.id))n.star=l.star; /* 서버가 아직 별표를 모를 때는 이 기기 값 유지 */if(!n.photo&&l.photo)n.photo=l.photo;
+      else{n._dirty=false;n._synced=true;if(noStar.has(l.id))n.star=l.star; /* 서버가 아직 별표를 모를 때는 이 기기 값 유지 */if(noCalc.has(l.id))n.calc=l.calc; /* 서버가 아직 수익계산 칸을 모를 때도 이 기기 값 유지 */if(!n.photo&&l.photo)n.photo=l.photo;
         if(!n.check&&l.check){n.check=l.check;if(Object.keys(l.check.items).length||l.check.note)xchk.add(n.id)} /* 서버가 아직 점검표를 모를 때 폰에만 있는 점검표 */
         if(!n.photos.length&&l.photos&&l.photos.length&&l.updated>=n.updated){n.photos=l.photos;xmig.add(n.id)}
         if(!n.leaseEnd&&l.leaseEnd&&l.updated>=n.updated){n.leaseStart=l.leaseStart;n.leaseEnd=l.leaseEnd;xlease.add(n.id)} /* 서버가 아직 계약 기간을 모를 때 폰에만 있는 값 */
@@ -2525,8 +2535,28 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId
 const CALCKEY='sanggwon-note.calc';
 const CALC_DEF={sales:'',cost:'35',labor:'',etc:'',fit:''};
 let calcId=null;
-function calcLoad(id){try{const o=(JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{})[id]||{};return {...CALC_DEF,...o}}catch(e){return {...CALC_DEF}}}
-function calcSave(id,v){try{const a=JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{};a[id]=v;localStorage.setItem(CALCKEY,JSON.stringify(a))}catch(e){}}
+function calcLoad(id){
+  const s=shops.find(x=>x.id===id);
+  if(s&&s.calc)return {...CALC_DEF,...s.calc};
+  try{const o=(JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{})[id]||{};return {...CALC_DEF,...o}}catch(e){return {...CALC_DEF}}
+}
+let calcT=null;
+function calcSave(id,v){
+  const s=shops.find(x=>x.id===id);if(!s)return;
+  const nc=cleanCalc(v);
+  if(JSON.stringify(nc)===JSON.stringify(s.calc||null))return;
+  s.calc=nc;s.updated=Date.now();s._dirty=true;
+  clearTimeout(calcT);calcT=setTimeout(()=>{save();saveSync();scheduleSync()},500);
+}
+/* 예전에 이 기기에만 저장해 둔 계산 입력값을 상가 데이터로 옮깁니다 */
+function calcMigrate(){
+  let old;try{old=JSON.parse(localStorage.getItem(CALCKEY)||'null')}catch(e){return}
+  if(!old||typeof old!=='object')return;
+  let any=false;
+  shops.forEach(s=>{if(!s.calc&&old[s.id]){const c=cleanCalc(old[s.id]);if(c){s.calc=c;s.updated=Date.now();s._dirty=true;any=true}}});
+  try{localStorage.removeItem(CALCKEY)}catch(e){}
+  if(any){save();saveSync();scheduleSync()}
+}
 const sgn=n=>n<0?'-'+won(Math.round(-n)):won(Math.round(n));
 function calcHtml(s){
   const v=calcLoad(s.id);
@@ -2536,7 +2566,7 @@ function calcHtml(s){
   ${f('sales','예상 월매출 ★','예: 3000','만원')}${f('cost','원가율','예: 35','%')}${f('labor','월 인건비','예: 500','만원')}${f('etc','기타 월 경비','예: 100','만원')}${f('fit','인테리어·시설 투자','예: 2000','만원')}
   <div id="calcOut" style="margin-top:14px"></div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span class="unit" id="calcSaved" style="font-size:12.5px">입력하면 자동으로 저장돼요</span><button type="button" class="btn" data-act="calcClear">입력 지우기</button></div>
-  <p class="unit" style="margin:10px 0 0;font-size:12px">단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장하고 시트로 보내지 않아요.</p>`;
+  <p class="unit" style="margin:10px 0 0;font-size:12px">단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 구글 시트(점포관리의 '수익계산' 칸)에도 저장돼요.</p>`;
 }
 function calcOpen(id){
   if(ui.sel!==id)return;
@@ -2546,7 +2576,7 @@ function calcOpen(id){
 function calcRun(noSave){
   const s=shops.find(x=>x.id===calcId); if(!s||!$('#c-sales'))return;
   const raw={};['sales','cost','labor','etc','fit'].forEach(k=>raw[k]=$('#c-'+k).value);
-  if(!noSave){calcSave(calcId,raw);const sv=$('#calcSaved');if(sv){sv.textContent='✓ 이 폰에 저장됨';sv.style.color='var(--accent)'}}
+  if(!noSave){calcSave(calcId,raw);const sv=$('#calcSaved');if(sv){sv.textContent=(sync.url&&sync.token)?'✓ 저장됨 · 구글 시트에도 올라가요':'✓ 이 폰에 저장됨 (시트를 연결하면 시트에도 올라가요)';sv.style.color='var(--accent)'}}
   const g=k=>{const n=parseFloat(raw[k]);return isFinite(n)&&n>=0?n:0};
   const sales=g('sales'), cost=Math.min(g('cost'),100), labor=g('labor'), etc=g('etc'), fit=g('fit');
   const rent=isNum(s.rent)?s.rent:0, dep=isNum(s.deposit)?s.deposit:0, prem=isNum(s.premium)?s.premium:0;
@@ -2882,7 +2912,7 @@ document.addEventListener('click',e=>{
     case 'chkOpen':{if(ui.sel!==id)break;const bt=document.querySelector('#detail .dtab[data-v=chk]');if(bt)bt.click();break}
     case 'chkSet':{if(!chkId)break;const k=b.dataset.k,c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;const o=CHK_OPTS[k][Number(b.dataset.i)];if(!o)break;{const cur=chkList(c.items[k],k),has=cur.includes(o),nx=CHK_MULTI[k]?CHK_OPTS[k].filter(x=>x===o?!has:cur.includes(x)):(has?[]:[o]);if(nx.length)c.items[k]=nx.join(',');else delete c.items[k]}chkSave(chkId,c);chkRender();chkSumUpdate();break}
     case 'calcOpen':calcOpen(id);break;
-    case 'calcClear':{if(!confirm('이 상가에 입력한 예상 수익 숫자를 모두 지울까요?'))break;calcSave(calcId,{...CALC_DEF});const sh=shops.find(x=>x.id===calcId);if(sh){renderDetail();const bt=document.querySelector('#detail .dtab[data-v=calc]');if(bt)bt.click()}break}
+    case 'calcClear':{if(!confirm('이 상가에 입력한 예상 수익 숫자를 모두 지울까요?'))break;calcSave(calcId,{sales:'',cost:'',labor:'',etc:'',fit:''});const sh=shops.find(x=>x.id===calcId);if(sh){renderDetail();const bt=document.querySelector('#detail .dtab[data-v=calc]');if(bt)bt.click()}break}
     case 'feeOpen':$('#menuDlg').close();feeOpen();break;
     case 'feeClose':$('#feeDlg').close();break;
     case 'lawOpen':$('#menuDlg').close();lawOpen(id);break;
@@ -3088,7 +3118,7 @@ async function notifToggle_(){
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!HOSTED&&!/(^|\.)script\.google(usercontent)?\.com$/.test(location.hostname)){
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
-load();cleanSamples();chkMigrate();render();payReturn();
+load();cleanSamples();chkMigrate();calcMigrate();render();payReturn();
 if(sync.url&&sync.token) doSync(false);
 if(!storageOk) toast('이 브라우저에서는 저장이 제한돼요. 백업을 자주 받아 두세요.');
 </script>
