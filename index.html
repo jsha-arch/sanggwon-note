@@ -597,6 +597,15 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 .addrrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:15px;font-weight:700}
 .addrrow .btn{flex:none;padding:5px 12px}
 .dsec{padding-top:14px}
+
+/* 예상 수익 계산 (탭 안) */
+.calcsum{position:sticky;top:46px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:10px 12px;margin:0 0 12px;border-radius:12px;background:#e3f1ee;border:1px solid #b9d9d2;font-size:14px;color:#244}
+.calcsum b{font-size:17px;color:var(--accent,#0f6b5c)}
+.cfld{margin:0 0 10px}
+.cfld label{font-size:13.5px;font-weight:700}
+.cin{position:relative}
+.cin input{width:100%;font-size:20px;padding:12px 56px 12px 14px;border-radius:12px;box-sizing:border-box}
+.cin em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:#7a8590;font-size:14px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -884,7 +893,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.77</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.78</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1060,7 +1069,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.77 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.78 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1093,12 +1102,6 @@ next();
   <div class="fhead"><h2 id="chkTitle">현장 점검표</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
   <div class="fbody" id="chkBody"></div>
   <div class="ffoot"><button class="btn primary" data-act="chkClose">닫기</button></div>
-</dialog>
-<dialog id="calcDlg" class="menu sheet" aria-label="예상 수익 계산">
-  <div class="grab" id="calcGrab" aria-hidden="true"><i></i></div>
-  <div class="fhead"><h2 id="calcTitle">예상 수익 계산</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
-  <div class="fbody" id="calcBody"></div>
-  <div class="ffoot"><button class="btn primary" data-act="calcClose">닫기</button></div>
 </dialog>
 <dialog id="feeDlg" class="menu sheet" aria-label="중개보수 계산">
   <div class="grab" id="feeGrab" aria-hidden="true"><i></i></div>
@@ -1497,10 +1500,7 @@ function detailPanels(s,map){
   const real=s.logs.filter(l=>!isSys(l));
   const stat=(l,v,k,b)=>'<div class="rw"><i>'+l+'</i><span>'+v+' <button class="btn" data-act="subOpen" data-v="'+k+'" style="margin-left:8px;padding:3px 10px">'+b+'</button></span></div>';
   const li=leaseInfo(s);
-  const calc='<div class="dpanel'+(ui.dtab==='calc'?' on':'')+'" data-p="calc"><div class="sec dsec"><h3>예상 수익 계산</h3>'
-    +'<p class="unit" style="margin:4px 0 14px;font-size:14px;line-height:1.55">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p>'
-    +'<div class="rows"><div class="rw"><i>보증금</i><span>'+won(s.deposit)+'</span></div><div class="rw"><i>월세</i><span>'+rentTxt(s.rent)+'</span></div><div class="rw"><i>권리금</i><span>'+premiumTxt(s.premium)+'</span></div></div>'
-    +'<button class="btn primary" style="width:100%;margin-top:14px;padding:12px" data-act="calcOpen" data-id="'+esc(s.id)+'">계산해 보기</button></div></div>';
+  const calc='<div class="dpanel'+(ui.dtab==='calc'?' on':'')+'" data-p="calc"><div class="sec dsec"><h3>예상 수익 계산</h3>'+calcHtml(s)+'</div></div>';
   const chk='<div class="dpanel'+(ui.dtab==='chk'?' on':'')+'" data-p="chk"><div class="sec dsec"><h3>현장 점검표</h3>'
     +'<p class="unit" id="chkSum" style="margin:4px 0 14px;font-size:14px;line-height:1.55">'+esc(chkSumTxt(s.id))+'</p>'
     +'<button class="btn primary" style="width:100%;padding:12px" data-act="chkOpen" data-id="'+esc(s.id)+'">점검표 열기</button></div></div>';
@@ -1605,6 +1605,7 @@ function renderDetail(){
 }
 let dmap=null;
 function dPostRender(){
+  if(ui.sel){calcId=ui.sel;calcRun(true)}
   const b=$('#dBody'),btn=$('#dMoreBtn');
   if(b&&btn&&b.scrollHeight>b.clientHeight+4)btn.hidden=false;
   if(dmap){try{dmap.remove()}catch(e){}dmap=null}
@@ -2532,28 +2533,25 @@ let calcId=null;
 function calcLoad(id){try{const o=(JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{})[id]||{};return {...CALC_DEF,...o}}catch(e){return {...CALC_DEF}}}
 function calcSave(id,v){try{const a=JSON.parse(localStorage.getItem(CALCKEY)||'{}')||{};a[id]=v;localStorage.setItem(CALCKEY,JSON.stringify(a))}catch(e){}}
 const sgn=n=>n<0?'-'+won(Math.round(-n)):won(Math.round(n));
-function calcOpen(id){
-  const s=shops.find(x=>x.id===id); if(!s)return;
-  calcId=id; const v=calcLoad(id);
-  const f=(k,lb,ph)=>`<div class="fld"><label for="c-${k}">${lb}</label><input id="c-${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="${ph}" value="${esc(v[k])}"></div>`;
-  $('#calcTitle').textContent=s.name;
-  $('#calcBody').innerHTML=`<p class="unit" style="margin:0;font-size:13px">단위는 모두 <b>만원</b>이에요. 월세 ${rentTxt(s.rent)} · 보증금 ${won(s.deposit)} · 권리금 ${premiumTxt(s.premium)}는 상가 정보에서 가져왔어요.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      ${f('sales','예상 월매출 <span class="unit">(만원) ★</span>','예: 3000')}${f('cost','원가율 <span class="unit">(%)</span>','예: 35')}
-      ${f('labor','월 인건비 <span class="unit">(만원)</span>','예: 500')}${f('etc','기타 월 경비 <span class="unit">(만원)</span>','예: 100')}
-    </div>
-    ${f('fit','인테리어·시설 투자 <span class="unit">(만원)</span>','예: 2000')}
-    <div id="calcOut"></div>
-    <p class="unit" style="margin:0;font-size:12px">입력한 숫자로 단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장돼요.</p>`;
-  calcRun();
-  const dl=$('#calcDlg'); dl.style.setProperty('--sh','60dvh');
-  if(!dl.open)dl.show(); /* show(): 뒤 화면이 막히지 않는 시트 */
-  if(!$('#c-sales').value)$('#c-sales').focus({preventScroll:true});
+function calcHtml(s){
+  const v=calcLoad(s.id);
+  const f=(k,lb,ph,u)=>`<div class="fld cfld"><label for="c-${k}">${lb}</label><div class="cin"><input id="c-${k}" type="number" inputmode="decimal" enterkeyhint="next" min="0" step="any" placeholder="${ph}" value="${esc(v[k])}"><em>${u}</em></div></div>`;
+  return `<p class="unit" style="margin:0 0 10px;font-size:13px;line-height:1.5">숫자를 넣으면 <b>바로 계산</b>되고, <b>이 폰에 자동 저장</b>돼요. 단위는 만원. 월세 ${rentTxt(s.rent)} · 보증금 ${won(s.deposit)} · 권리금 ${premiumTxt(s.premium)}는 상가 정보에서 가져왔어요.</p>
+  <div class="calcsum" id="calcSticky"></div>
+  ${f('sales','예상 월매출 ★','예: 3000','만원')}${f('cost','원가율','예: 35','%')}${f('labor','월 인건비','예: 500','만원')}${f('etc','기타 월 경비','예: 100','만원')}${f('fit','인테리어·시설 투자','예: 2000','만원')}
+  <div id="calcOut" style="margin-top:14px"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span class="unit" id="calcSaved" style="font-size:12.5px">입력하면 자동으로 저장돼요</span><button type="button" class="btn" data-act="calcClear">입력 지우기</button></div>
+  <p class="unit" style="margin:10px 0 0;font-size:12px">단순 계산한 <b>참고용</b> 결과예요. 세금·감가상각·대출 이자·비수기 매출은 반영하지 않았고, 실제 수익을 보장하지 않습니다. 입력값은 이 기기에만 저장하고 시트로 보내지 않아요.</p>`;
 }
-function calcRun(){
+function calcOpen(id){
+  if(ui.sel!==id)return;
+  const bt=document.querySelector('#detail .dtab[data-v=calc]');if(bt)bt.click();
+  const sv=$('#c-sales');if(sv&&!sv.value)setTimeout(()=>sv.focus({preventScroll:false}),150);
+}
+function calcRun(noSave){
   const s=shops.find(x=>x.id===calcId); if(!s||!$('#c-sales'))return;
   const raw={};['sales','cost','labor','etc','fit'].forEach(k=>raw[k]=$('#c-'+k).value);
-  calcSave(calcId,raw);
+  if(!noSave){calcSave(calcId,raw);const sv=$('#calcSaved');if(sv){sv.textContent='✓ 이 폰에 저장됨';sv.style.color='var(--accent)'}}
   const g=k=>{const n=parseFloat(raw[k]);return isFinite(n)&&n>=0?n:0};
   const sales=g('sales'), cost=Math.min(g('cost'),100), labor=g('labor'), etc=g('etc'), fit=g('fit');
   const rent=isNum(s.rent)?s.rent:0, dep=isNum(s.deposit)?s.deposit:0, prem=isNum(s.premium)?s.premium:0;
@@ -2569,6 +2567,7 @@ function calcRun(){
   }
   const t=(lb,val,sm,key,neg)=>`<div class="tile${key?' key':''}"><i>${lb}</i><b${neg?' style="color:var(--danger)"':''}>${val}</b>${sm?`<small>${sm}</small>`:''}</div>`;
   const hint=sales>0?'':`<div style="background:#fdf3dc;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.5"><b>★ 예상 월매출을 먼저 입력해 주세요.</b><br>입력하면 월 순이익·임대료 비율·투자 회수 기간이 바로 계산돼요. 매출을 잘 모르겠다면 아래 <b>손익분기 월매출</b>(적자를 면하는 최소 매출)과 비교해 보세요.</div>`;
+  const sb=$('#calcSticky');if(sb)sb.innerHTML=sales>0?'<b>월 순이익 <span'+(net<0?' style="color:var(--danger)"':'')+'>'+sgn(net)+'</span></b><span>회수 '+pay+'</span><span>임대료 '+(ratio===null?'-':(Math.round(ratio*10)/10)+'%')+'</span>':'<span>★ 월매출을 넣으면 결과가 여기에 바로 나와요</span>';
   $('#calcOut').innerHTML=hint+`<div class="tiles">
     ${t('월 순이익',sales>0?sgn(net):'-','매출×(1-원가율)-월세-인건비-경비',true,sales>0&&net<0)}
     ${t('임대료 비율',ratio===null?'-':(Math.round(ratio*10)/10)+'%','월세 ÷ 월매출')}
@@ -2594,7 +2593,7 @@ function sheetDrag(dlg,grab){
   }
   [grab,dlg.querySelector('.fhead')].forEach(el=>{el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
 }
-sheetDrag($('#calcDlg'),$('#calcGrab'));
+
 sheetDrag($('#feeDlg'),$('#feeGrab'));
 sheetDrag($('#lawDlg'),$('#lawGrab'));
 sheetDrag($('#fltDlg'),$('#fltGrab'));
@@ -2864,7 +2863,7 @@ document.addEventListener('click',e=>{
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subTab':subKind=b.dataset.v;subRender();{const f=$('#subBody');if(f)f.scrollTop=0}break;
     case 'subBack':$('#subDlg').close();if(subFrom==='menu'){menuShopRender();menuView('info');$('#menuDlg').showModal()}break;
-    case 'dtab':{const goLoc=b.dataset.v==='loc';ui.dtab=goLoc?'info':b.dataset.v;document.querySelectorAll('#detail .dtab').forEach(x=>{const on=x.dataset.v===ui.dtab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});document.querySelectorAll('#detail .dpanel').forEach(x=>x.classList.toggle('on',x.dataset.p===ui.dtab));if(ui.dtab==='info'){const bx=$('#dMiniMap');if(bx&&!bx.dataset.ok)dMiniInit();else if(dmap)setTimeout(()=>{try{dmap.invalidateSize()}catch(e){}},60)}if(goLoc){const lc=$('#dLoc');if(lc)setTimeout(()=>lc.scrollIntoView({behavior:'smooth',block:'center'}),80)}const tb=$('#detail .dtabs'),dt=$('#detail');if(tb&&dt&&dt.scrollTop>tb.offsetTop)dt.scrollTop=tb.offsetTop;break}
+    case 'dtab':{const goLoc=b.dataset.v==='loc';ui.dtab=goLoc?'info':b.dataset.v;document.querySelectorAll('#detail .dtab').forEach(x=>{const on=x.dataset.v===ui.dtab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});document.querySelectorAll('#detail .dpanel').forEach(x=>x.classList.toggle('on',x.dataset.p===ui.dtab));if(ui.dtab==='info'){const bx=$('#dMiniMap');if(bx&&!bx.dataset.ok)dMiniInit();else if(dmap)setTimeout(()=>{try{dmap.invalidateSize()}catch(e){}},60)}if(!goLoc&&ui.dtab!=='info'){const det=$('#detail'),dt=det&&det.querySelector('.dtabs');if(dt){const top=dt.getBoundingClientRect().top-det.getBoundingClientRect().top+det.scrollTop;det.scrollTo({top:Math.max(0,top-1),behavior:'smooth'})}}if(goLoc){const lc=$('#dLoc');if(lc)setTimeout(()=>lc.scrollIntoView({behavior:'smooth',block:'center'}),80)}const tb=$('#detail .dtabs'),dt=$('#detail');if(tb&&dt&&dt.scrollTop>tb.offsetTop)dt.scrollTop=tb.offsetTop;break}
     case 'dmapGo':dMiniInit(true);break;
     case 'copyAddr':{const sh=shops.find(x=>x.id===ui.sel);if(sh){(navigator.clipboard?navigator.clipboard.writeText(sh.addr):Promise.reject()).then(()=>toast('주소를 복사했어요')).catch(()=>toast('복사하지 못했어요'))}break}
     case 'dmore':{const bd=$('#dBody');if(bd){const c=bd.classList.toggle('clamp');b.textContent=c?'더보기 ⌄':'접기 ⌃'}break}
@@ -2889,7 +2888,7 @@ document.addEventListener('click',e=>{
     case 'chkSet':{if(!chkId)break;const k=b.dataset.k,c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;const o=CHK_OPTS[k][Number(b.dataset.i)];if(!o)break;{const cur=chkList(c.items[k],k),has=cur.includes(o),nx=CHK_MULTI[k]?CHK_OPTS[k].filter(x=>x===o?!has:cur.includes(x)):(has?[]:[o]);if(nx.length)c.items[k]=nx.join(',');else delete c.items[k]}chkSave(chkId,c);chkRender();chkSumUpdate();break}
     case 'chkClose':$('#chkDlg').close();break;
     case 'calcOpen':calcOpen(id);break;
-    case 'calcClose':$('#calcDlg').close();break;
+    case 'calcClear':{if(!confirm('이 상가에 입력한 예상 수익 숫자를 모두 지울까요?'))break;calcSave(calcId,{...CALC_DEF});const sh=shops.find(x=>x.id===calcId);if(sh){renderDetail();const bt=document.querySelector('#detail .dtab[data-v=calc]');if(bt)bt.click()}break}
     case 'feeOpen':$('#menuDlg').close();feeOpen();break;
     case 'feeClose':$('#feeDlg').close();break;
     case 'lawOpen':$('#menuDlg').close();lawOpen(id);break;
