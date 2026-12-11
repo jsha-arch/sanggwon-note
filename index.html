@@ -510,12 +510,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 .btn.rec{background:#c0392b;border-color:#c0392b;color:#fff}
 .toast button{margin-left:14px;background:none;border:0;color:#7fe3c0;font:inherit;font-weight:800;min-height:32px;padding:0 4px;cursor:pointer}
 
-/* 직방 스타일 목록(얇은 줄로 나뉜 행) */
-.list{gap:0}
-.lcard{display:flex;gap:12px;padding:14px 2px;align-items:stretch;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
-.lcard:hover{border-color:var(--line);background:rgba(0,0,0,.02)}
-.lcard.sel{background:var(--accent-soft);box-shadow:none;border-color:var(--line)}
-.lph{position:relative;flex:none;width:112px;height:112px;border-radius:10px;overflow:hidden;background:#eef1f0}
+/* 직방 스타일 목록·상세 */
+.lcard{display:flex;gap:12px;padding:12px;align-items:stretch}
+.lph{position:relative;flex:none;width:108px;height:108px;border-radius:12px;overflow:hidden;background:#eef1f0}
 .lph img{width:100%;height:100%;object-fit:cover;display:block}
 .lph-ph{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#9aa5a2}
 .lgrade{position:absolute;left:6px;top:6px;min-width:24px;height:24px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
@@ -529,12 +526,74 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 .ltag{font-size:11.5px;font-weight:700;border-radius:5px;padding:2px 7px;background:#eef3f1;color:#2b6a5d}
 .ltag.sc-hi{background:#e3f3e6;color:#1d7a3a}.ltag.sc-mid{background:#fff3da;color:#9a6700}.ltag.sc-lo{background:#f0f0f0;color:#666}.ltag.ok{background:#e3f3e6;color:#1d7a3a}
 .lbody .next{margin-top:3px}
+.hero{position:relative;margin:0 -16px 12px}
+.hero .dphoto{border-radius:0;max-height:320px;height:min(62vw,320px);margin:0}
+.hcount{position:absolute;right:12px;bottom:12px;border:0;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:5px 12px;cursor:pointer}
+.dtop{margin:4px 0 14px}
+.dkind{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);font-weight:700}
+.dkind .stage{font-size:12px}
+.dgrade{font-size:12px;font-weight:800;border-radius:6px;padding:1px 8px}
+.dprice{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.dprice small{font-size:17px;font-weight:700;margin-left:3px}
+.dname{margin:2px 0 0;font-size:16px;font-weight:700}
+.dtop .addr{white-space:normal;font-size:13.5px;margin-top:2px}
+.ddesc{margin:8px 0 0;font-size:15px;line-height:1.45;color:#444}
+.dfacts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.dfacts i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.dfacts b{display:block;font-size:15.5px;margin-top:2px}
+.dcta{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
+.dcta .heart{flex:none;width:40px;height:40px;border:0;background:none;font-size:27px;line-height:1;color:#e0a100;cursor:pointer}
+.dcta .cprice{flex:1;min-width:0}
+.dcta .cprice b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.dcta .cprice small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.dcta .cta{flex:none;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:800;padding:13px 22px;text-decoration:none;cursor:pointer}
+
+.dtabs{position:sticky;top:0;z-index:2;display:flex;gap:0;margin:0 -16px 12px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.dtabs::-webkit-scrollbar{display:none}
+.dtab{flex:1 0 auto;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--muted);padding:12px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.dtab.on{color:#111;border-bottom-color:#111}
+.dpanel .rw i{width:78px;white-space:nowrap}
+.dpanel .rw .btn{white-space:nowrap}
+.dpanel{display:none}.dpanel.on{display:block}
+.simlist{display:flex;flex-direction:column;gap:10px}
 .search{align-items:stretch}
 .search select{flex:none;width:104px;padding:0 6px;font-size:14px}
 .search input{flex:1 1 0;min-width:0}
 @media(min-width:900px){.search select{width:auto}}
 .mapbtn{flex:none;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:12px;background:#2b2f36;color:#fff;font:inherit;font-size:14.5px;font-weight:800;padding:0 15px;cursor:pointer}
 .mapbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 당근부동산 스타일 상세 */
+.dwrap{padding-top:0}
+.hero2{position:relative;margin:0 -16px 12px;background:#e9ecef}
+.hero2 .dphoto{display:block;width:100%;height:min(68vw,360px);max-height:none;object-fit:cover;border-radius:0;margin:0}
+.hph{height:min(56vw,280px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#cfe8e2,#f6e7bd);color:#4a5a56}
+.hph b{font-size:44px;letter-spacing:-.04em;color:#2b6a5d}
+.hph span{font-size:13px}
+.hbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 28px;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,0))}
+.hbar .sp{flex:1}
+.rb{flex:none;min-width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#222;font:inherit;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.rb.txt{border-radius:99px;padding:0 14px;font-size:14px;font-weight:800}
+.rb.on{color:#e0334a}
+.rb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hpin{position:absolute;left:12px;bottom:12px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(40,44,52,.82);color:#fff;display:grid;place-items:center;cursor:pointer}
+.hpin svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dfacts{grid-template-columns:1fr 1fr;gap:16px 10px}
+.dfacts>div{display:flex;gap:9px;align-items:center}
+.dfacts i{margin:0}
+.fi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:800;font-style:normal}
+.hl{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:9px}
+.hl li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4}
+.hl .fi{width:26px;height:26px;font-size:13px}
+.dbody{font-size:15.5px;line-height:1.65;white-space:pre-wrap;color:#222;word-break:keep-all}
+.dbody.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.dmore{border:0;background:none;color:var(--accent);font:inherit;font-weight:800;font-size:14.5px;padding:8px 0 0;cursor:pointer}
+.minimap{position:relative;height:230px;border-radius:14px;overflow:hidden;background:#e9eeec;border:1px solid var(--line)}
+.mmmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;font-size:14px;color:#4a5a56;z-index:500}
+.mmmsg small{font-size:12px;color:#6b7a76;line-height:1.45}
+.addrrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:15px;font-weight:700}
+.addrrow .btn{flex:none;padding:5px 12px}
+.dsec{padding-top:14px}
 </style>
 </head>
 <body>
@@ -822,7 +881,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.73</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.74</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -998,7 +1057,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.73 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.74 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1259,7 +1318,7 @@ function save(){
 }
 
 /* ── 화면 상태 ── */
-const ui={q:'',stage:'전체',sort:'recent',sel:null,todo:false,here:null,flt:{},starOnly:false};
+const ui={dtab:'info',q:'',stage:'전체',sort:'recent',sel:null,todo:false,here:null,flt:{},starOnly:false};
 /* 조건 필터: 보증금·월세·권리금 상한, 전용면적 범위. 비워 두면 그 조건은 안 겁니다(값이 비어 있는 상가는 그 조건을 걸면 숨겨져요) */
 const FLT=[['dep','보증금 이하','만원','deposit'],['rent','월세 이하','만원','rent'],['prem','권리금 이하','만원','premium'],['pmin','전용면적 최소','평','pyeong'],['pmax','전용면적 최대','평','pyeong']];
 const fltOn=k=>ui.flt[k]!==undefined&&ui.flt[k]!==''&&isFinite(Number(ui.flt[k]));
@@ -1420,6 +1479,41 @@ function stepper(s){
   const note=hold?'지금은 보류 중이에요.':s.stage==='계약완료'?'계약까지 마쳤어요.':'다음 단계: '+main[i+1];
   return `<div class="steps${hold?' hold':''}" aria-hidden="true">${bars}</div><div class="stepnote">${note}</div>`;
 }
+function simList(s){
+  const toks=a=>String(a||'').split(/\s+/).filter(x=>/[구군시동읍면리로길]$/.test(x));
+  const mine=toks(s.addr);
+  return shops.filter(x=>x.id!==s.id).map(x=>{
+    const tk=toks(x.addr);let sc=0;
+    mine.forEach(w=>{if(tk.includes(w))sc+=w.length>2&&/동$/.test(w)?4:2});
+    if(isNum(s.rent)&&isNum(x.rent)&&Math.max(s.rent,x.rent)>0)sc+=3*(1-Math.min(1,Math.abs(s.rent-x.rent)/Math.max(s.rent,x.rent)));
+    if(isNum(s.pyeong)&&isNum(x.pyeong)&&Math.max(s.pyeong,x.pyeong)>0)sc+=2*(1-Math.min(1,Math.abs(s.pyeong-x.pyeong)/Math.max(s.pyeong,x.pyeong)));
+    return {x,sc};
+  }).sort((a,b)=>b.sc-a.sc||b.x.updated-a.x.updated).slice(0,6).map(o=>o.x);
+}
+function detailPanels(s,map){
+  const real=s.logs.filter(l=>!isSys(l));
+  const stat=(l,v,k,b)=>'<div class="rw"><i>'+l+'</i><span>'+v+' <button class="btn" data-act="subOpen" data-v="'+k+'" style="margin-left:8px;padding:3px 10px">'+b+'</button></span></div>';
+  const li=leaseInfo(s);
+  const loc='<div class="dpanel'+(ui.dtab==='loc'?' on':'')+'" data-p="loc"><div class="sec dsec"><h3>위치</h3>'
+    +'<div class="minimap" id="dMiniMap"><div class="mmmsg">지도를 불러오는 중…</div></div>'
+    +'<div class="addrrow"><span>'+esc(s.addr)+'</span><button type="button" class="btn" data-act="copyAddr">복사</button></div>'
+    +'<div class="routes" style="margin-top:12px"><span class="rl">길찾기</span>'+routeLinks(s)+'</div>'
+    +'<div style="margin-top:12px"><a class="btn" href="'+map+'" target="_blank" rel="noopener noreferrer">지도 앱에서 크게 보기</a></div></div></div>';
+  const rec='<div class="dpanel'+(ui.dtab==='rec'?' on':'')+'" data-p="rec">'
+    +'<div class="sec"><h3>진행 상황</h3><div class="rows">'+stat('진행 단계',esc(s.stage),'stage','바꾸기')+stat('후보 등급',s.grade==='-'?'미정':esc(s.grade),'grade','바꾸기')+stat('계약 기간',li?esc((s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(li.end)):'<span class="muted">입력 안 함</span>','lease','입력')+stat('계약 가능성',dealScore(s).score+' · '+esc(dealScore(s).label),'score','이유 보기')+'</div></div>'
+    +'<div class="sec"><div class="sechead"><h3>메모</h3><button class="btn" data-act="subOpen" data-v="memo">보기·고치기</button></div><p style="margin:0;white-space:pre-wrap;font-size:14.5px;line-height:1.5">'+(s.memo&&s.memo.trim()?esc(s.memo.trim().slice(0,300)):'<span class="muted">메모가 없어요</span>')+'</p></div>'
+    +'<div class="sec"><div class="sechead"><h3>상담 이력'+(real.length?' · '+real.length+'건':'')+'</h3><button class="btn primary" data-act="subOpen" data-v="logs">＋ 기록 남기기</button></div>'
+    +(real.length?'<div class="logs">'+real.slice(0,5).map(l=>'<div class="log"><div class="lt"><b>'+fmtD(l.date)+'</b><span class="kind k-'+esc(l.kind)+'">'+esc(l.kind)+'</span></div><div class="lx">'+esc(l.text)+'</div></div>').join('')+'</div>'+(real.length>5?'<p class="unit" style="margin:8px 0 0">최근 5건만 보여요. 전부 보려면 \'기록 남기기\' 창에서 확인하세요.</p>':''):'<p class="unit" style="margin:0">아직 기록이 없어요. 통화나 방문 후 바로 남겨 두세요.</p>')+'</div></div>';
+  const sm=simList(s);
+  const sim='<div class="dpanel'+(ui.dtab==='sim'?' on':'')+'" data-p="sim"><div class="sec"><h3>비슷한 상가</h3>'
+    +(sm.length?'<div class="simlist">'+sm.map(x=>'<div class="card lcard" role="button" tabindex="0" data-act="open" data-id="'+esc(x.id)+'"><div class="lph" style="width:84px;height:84px">'+(x.photo?'<img alt="" src="'+x.photo+'">':'<span class="lph-ph">사진 없음</span>')+'</div><div class="lbody"><div class="lprice" style="font-size:16px">월세 '+numTxt(x.deposit)+'/'+numTxt(x.rent)+'</div><div class="lname">'+esc(x.name)+'</div><div class="lsub">'+esc([x.addr,x.floor,isNum(x.pyeong)?x.pyeong+'평':''].filter(Boolean).join(' · '))+'</div></div></div>').join('')+'</div>':'<p class="unit" style="margin:0">비교할 다른 상가가 아직 없어요. 상가를 더 등록하면 같은 동네·비슷한 월세 순으로 보여 드려요.</p>')
+    +'</div></div>';
+  return loc+rec+sim;
+}
+function dIcon(k){
+  const m={won:'₩',area:'㎡',floor:'▤',pp:'÷',score:'★',cal:'▦',chat:'✎',pin:'⌖'};
+  return '<span class="fi">'+(m[k]||'•')+'</span>';
+}
 function renderDetail(){
   const el=$('#detail'), s=shops.find(x=>x.id===ui.sel);
   el.classList.toggle('open',!!s);
@@ -1427,16 +1521,58 @@ function renderDetail(){
     el.innerHTML=`<div class="placeholder"><div><b>상가를 선택하세요</b>목록에서 고르면 핵심 조건이 여기에 보여요.</div></div>`;
     return;
   }
-  const jj=jeonse(s), pp=perPyeong(s);
+  const jj=jeonse(s), pp=perPyeong(s), ds=dealScore(s), li=leaseInfo(s), nx=nextDate(s);
   const phone=s.phone.replace(/[^0-9+]/g,'');
   const map='https://map.naver.com/p/search/'+encodeURIComponent(s.addr);
+  const L=allPhotos(s);
+  const memo=(s.memo||'').trim();
+  const hl=[
+    s.floor?[dIcon('floor'),esc(s.floor)]:null,
+    isNum(s.pyeong)?[dIcon('area'),'전용 '+s.pyeong+'평 ('+(Math.round(s.pyeong*3.3058*10)/10)+'㎡)']:null,
+    li?[dIcon('cal'),'계약 종료 '+esc(fmtFull(li.end))+' · '+esc(li.text)]:null,
+    nx?[dIcon('chat'),'다음 상담 '+esc(fmtD(nx))+' · '+esc(dueInfo(nx).t)]:null,
+    [dIcon('pin'),esc(s.addr)]
+  ].filter(Boolean);
+  const heroImg=L.length
+    ?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`
+    :`<div class="hph"><b>${esc((s.name||'상가').replace(/^\(샘플\)\s*/,'').slice(0,2))}</b><span>사진을 올리면 여기에 크게 보여요</span><button type="button" class="btn" data-act="edit">사진 올리기</button></div>`;
+  const gal=L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+2}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:'';
+  const descHtml=memo
+    ?`<div class="dbody clamp" id="dBody">${esc(memo)}</div><button type="button" class="dmore" data-act="dmore" id="dMoreBtn" hidden>더보기 ⌄</button>`
+    :`<p class="unit" style="margin:8px 0 0">현장에서 본 느낌을 적어 두면 여기에 크게 보여요. <button type="button" class="btn" data-act="subOpen" data-v="memo" style="margin-left:6px">메모 쓰기</button></p>`;
+  const phoneRow=phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>';
+  const cta=phone?`<a class="cta" href="tel:${esc(phone)}">전화 문의</a>`:'<button class="cta" data-act="edit">연락처 넣기</button>';
   el.innerHTML=`<div class="dwrap">
-    <div class="dbar"><button class="btn back" data-act="back">← 목록</button><span class="sp"></span>
-      <button class="btn${s.star?' stron':''}" data-act="star" aria-pressed="${!!s.star}" aria-label="별표" title="별표">${s.star?'★':'☆'}</button><button class="btn" data-act="share">공유</button><button class="btn" data-act="print">인쇄·PDF</button><button class="btn" data-act="edit">수정</button></div>
-    ${(()=>{const L=allPhotos(s);return L.length?`<img class="dphoto" alt="${esc(s.name)} 사진" src="${L[0]}" data-act="pv" data-v="0" style="cursor:zoom-in">`+(L.length>1?`<div class="gal">${L.slice(1).map((p,i)=>`<img alt="추가 사진 ${i+1}" src="${p}" data-act="pv" data-v="${i+1}">`).join('')}</div>`:''):''})()}
-    <div class="dhead"><div class="grade ${gClass(s.grade)}">${s.grade==='-'?'미정':esc(s.grade)}</div>
-      <div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.addr)}</div></div></div>
-    <div class="routes top"><span class="rl">길찾기</span>${routeLinks(s)}</div>
+    <div class="hero2">${heroImg}
+      <div class="hbar"><button type="button" class="rb" data-act="back" aria-label="목록으로">‹</button><span class="sp"></span>
+        <button type="button" class="rb${s.star?' on':''}" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button>
+        <button type="button" class="rb" data-act="share" aria-label="공유"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+        <button type="button" class="rb txt" data-act="edit">수정</button></div>
+      <button type="button" class="hpin" data-act="dtab" data-v="loc" aria-label="위치 보기"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
+      ${L.length?`<button type="button" class="hcount" data-act="pv" data-v="0">1 / ${L.length} 전체보기</button>`:''}
+    </div>
+    ${gal}
+    <div class="dtop">
+      <div class="dkind">상가 <span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span> <span class="dgrade ${gClass(s.grade)}">후보 ${s.grade==='-'?'미정':esc(s.grade)}</span></div>
+      <div class="dprice">월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}<small>만원</small></div>
+      <h2 class="dname">${esc(s.name)}</h2>
+      ${memo?`<p class="ddesc">${esc(memo.split('\n')[0].slice(0,90))}</p>`:`<div class="addr">${esc(s.addr)}</div>`}
+      <div class="dfacts">
+        <div>${dIcon('won')}<span><i>권리금</i><b>${premiumTxt(s.premium)}</b></span></div>
+        <div>${dIcon('won')}<span><i>환산보증금</i><b>${jj===null?'-':won(jj)}</b></span></div>
+        <div>${dIcon('area')}<span><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평':'-'}</b></span></div>
+        <div>${dIcon('floor')}<span><i>층</i><b>${s.floor?esc(s.floor):'-'}</b></span></div>
+        <div>${dIcon('pp')}<span><i>평당 월세</i><b>${pp===null?'-':pp+'만'}</b></span></div>
+        <div>${dIcon('score')}<span><i>계약 가능성</i><b>${s.stage==='계약완료'?'계약 완료':ds.score+' · '+esc(ds.label)}</b></span></div>
+      </div>
+    </div>
+
+    <div class="dtabs" role="tablist">${[['info','상가 설명'],['loc','위치'],['rec','내 기록'],['sim','비슷한 상가']].map(([k,n])=>'<button type="button" role="tab" class="dtab'+(ui.dtab===k?' on':'')+'" aria-selected="'+(ui.dtab===k)+'" data-act="dtab" data-v="'+k+'">'+n+'</button>').join('')}</div>
+    <div class="dpanel${ui.dtab==='info'?' on':''}" data-p="info">
+    <div class="sec dsec"><div class="sechead"><h3>상가 설명</h3><span class="muted" style="font-size:12.5px">${ago(s.updated)} 수정</span></div>
+      <ul class="hl">${hl.map(h=>'<li>'+h[0]+'<span>'+h[1]+'</span></li>').join('')}</ul>
+      ${descHtml}
+    </div>
 
     <div class="sec"><h3>핵심 조건</h3><div class="tiles">
       <div class="tile"><i>보증금</i><b>${won(s.deposit)}</b></div>
@@ -1454,17 +1590,53 @@ function renderDetail(){
       <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
 
     <div class="sec"><h3>정보</h3><div class="rows">
-      <div class="rw"><i>주소</i><span>${esc(s.addr)} · <a href="${map}" target="_blank" rel="noopener noreferrer">지도 보기</a></span></div>      <div class="rw"><i>층</i><span>${s.floor?esc(s.floor):'<span class="muted">-</span>'}</span></div>
       <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
-      <div class="rw"><i>연락처</i><span>${phone?`<a href="tel:${esc(phone)}">${esc(s.phone)}</a>`:'<span class="muted">-</span>'}</span></div>
-      <div class="rw"><i>수정</i><span class="muted">${ago(s.updated)} · 등록 ${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
+      <div class="rw"><i>연락처</i><span>${phoneRow}</span></div>
+      <div class="rw"><i>등록</i><span class="muted">${new Date(s.created).toLocaleDateString('ko-KR')}</span></div>
     </div></div>
 
-
-    <p class="unit" style="text-align:center;margin:16px 0 0;font-size:13px">진행 단계·계약 기간·상담 이력·후보 등급·메모는 아래 <b>⋯ 더보기</b>에서 볼 수 있어요.</p>
-
-    <div style="text-align:center;margin-top:18px"><button class="btn danger" data-act="del">이 상가 삭제</button></div>
-  </div>`;
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:18px"><button class="btn" data-act="print">인쇄·PDF</button><button class="btn danger" data-act="del">이 상가 삭제</button></div>
+    </div>
+    ${detailPanels(s,map)}
+  </div>
+  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}</b><small>${jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${cta}</div>`;
+  dPostRender();
+}
+let dmap=null;
+function dPostRender(){
+  const b=$('#dBody'),btn=$('#dMoreBtn');
+  if(b&&btn&&b.scrollHeight>b.clientHeight+4)btn.hidden=false;
+  if(dmap){try{dmap.remove()}catch(e){}dmap=null}
+  if(ui.dtab==='loc')dMiniInit();
+}
+function dMiniDraw(g,s){
+  const box=$('#dMiniMap');if(!box||typeof L==='undefined')return;
+  box.innerHTML='';box.dataset.ok='1';
+  if(dmap){try{dmap.remove()}catch(e){}dmap=null}
+  dmap=L.map(box,{zoomControl:false,attributionControl:true,scrollWheelZoom:false}).setView(g,16);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(dmap);
+  const ic=L.divIcon({className:'',iconSize:[32,32],iconAnchor:[16,32],html:'<div class="pin" style="background:'+PIN_COL[sIdx(s.stage)%PIN_COL.length]+'"><span>'+(s.grade==='-'?'·':esc(s.grade))+'</span></div>'});
+  L.marker(g,{icon:ic}).addTo(dmap);
+  setTimeout(()=>{try{dmap.invalidateSize();dmap.setView(g,16)}catch(e){}},80);
+}
+async function dMiniInit(go){
+  const s=shops.find(x=>x.id===ui.sel),box=$('#dMiniMap');if(!s||!box)return;
+  if(typeof L==='undefined'){box.innerHTML='<div class="mmmsg">지도를 불러오지 못했어요. 인터넷을 확인해 주세요.</div>';return}
+  const q=geoQ(s.addr),g=geo[q];
+  if(Array.isArray(g)){dMiniDraw(g,s);return}
+  if(g===0){box.innerHTML='<div class="mmmsg">주소로 위치를 찾지 못했어요.<br>아래 지도 앱 버튼을 눌러 보세요.</div>';return}
+  if(!localStorage.getItem(GEO_OK)){
+    if(!go){box.innerHTML='<div class="mmmsg">주소로 위치를 찾아 지도에 표시해요.<small>주소만 OpenStreetMap(무료 지도)에 보내요. 이름·연락처·메모·사진은 보내지 않아요.</small><button type="button" class="btn primary" data-act="dmapGo">지도로 위치 보기</button></div>';return}
+    try{localStorage.setItem(GEO_OK,'1')}catch(e){}
+  }
+  box.innerHTML='<div class="mmmsg">위치를 찾는 중…</div>';
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=kr&accept-language=ko&q='+encodeURIComponent(q));
+    if(!r.ok)throw 0;
+    const j=await r.json();
+    geo[q]=j&&j[0]?[Number(j[0].lat),Number(j[0].lon)]:0;saveGeo();
+  }catch(e){const b2=$('#dMiniMap');if(b2)b2.innerHTML='<div class="mmmsg">위치 검색에 연결하지 못했어요.<br>인터넷을 확인해 주세요.<button type="button" class="btn" data-act="dmapGo">다시 시도</button></div>';return}
+  if(ui.sel===s.id&&ui.dtab==='loc')dMiniInit();
 }
 function subCard(k,s){
   switch(k){
@@ -1497,7 +1669,7 @@ function subCard(k,s){
   return '';
 }
 const SUBS={lease:'계약 기간',stage:'진행 단계',score:'계약 가능성',logs:'상담 이력',grade:'후보 등급',memo:'메모'};
-let subKind=null,subShopId=null;
+let subKind=null,subShopId=null,subFrom='menu';
 function subRender(){
   const d=$('#subDlg');if(!d||!d.open)return;
   $('#subTabs').innerHTML=Object.keys(SUBS).map(k=>'<button type="button" role="tab" class="subtab'+(k===subKind?' on':'')+'" aria-selected="'+(k===subKind)+'" data-act="subTab" data-v="'+k+'">'+SUBS[k]+'</button>').join('');
@@ -1514,7 +1686,7 @@ function subRender(){
   $('#subTitle').textContent=SUBS[subKind]+' · '+s.name;
   $('#subBody').innerHTML=subCard(subKind,s)+(shops.length>1?'<button class="btn" data-act="subChange" style="margin-top:10px;width:100%">다른 상가 보기</button>':'');
 }
-function subOpen(k){subKind=k;subShopId=ui.sel||(shops.length===1?shops[0].id:null);$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
+function subOpen(k){subFrom=$('#menuDlg').open?'menu':'detail';subKind=k;subShopId=ui.sel||(shops.length===1?shops[0].id:null);$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
 const MGRP={info:'상가 정보',calc:'계산',view:'지도·비교',link:'알림·연결',app:'앱·폰',data:'내 자료',help:'안내·요금'};
 let menuGrpNow=null,menuRet=null,escAt=0;
 function cmpCloseLbl(){return menuRet?'← 이전':'닫기'}
@@ -1592,7 +1764,7 @@ function render(){renderTodo();renderChips();renderList();renderDetail();updateC
 
 /* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
 function openDetail(id){
-  ui.sel=id;
+  ui.sel=id;ui.dtab='info';
   if(mobile()&&!(history.state&&history.state.d)) history.pushState({d:1},'');
   render();
   $('#detail').scrollTop=0;
@@ -2683,7 +2855,11 @@ document.addEventListener('click',e=>{
     case 'subChange':subShopId=null;subRender();break;
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subTab':subKind=b.dataset.v;subRender();{const f=$('#subBody');if(f)f.scrollTop=0}break;
-    case 'subBack':$('#subDlg').close();menuShopRender();menuView('info');$('#menuDlg').showModal();break;
+    case 'subBack':$('#subDlg').close();if(subFrom==='menu'){menuShopRender();menuView('info');$('#menuDlg').showModal()}break;
+    case 'dtab':{ui.dtab=b.dataset.v;document.querySelectorAll('#detail .dtab').forEach(x=>{const on=x.dataset.v===ui.dtab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});document.querySelectorAll('#detail .dpanel').forEach(x=>x.classList.toggle('on',x.dataset.p===ui.dtab));if(ui.dtab==='loc'){const bx=$('#dMiniMap');if(bx&&!bx.dataset.ok)dMiniInit();else if(dmap)setTimeout(()=>{try{dmap.invalidateSize()}catch(e){}},60)}const tb=$('#detail .dtabs'),dt=$('#detail');if(tb&&dt&&dt.scrollTop>tb.offsetTop)dt.scrollTop=tb.offsetTop;break}
+    case 'dmapGo':dMiniInit(true);break;
+    case 'copyAddr':{const sh=shops.find(x=>x.id===ui.sel);if(sh){(navigator.clipboard?navigator.clipboard.writeText(sh.addr):Promise.reject()).then(()=>toast('주소를 복사했어요')).catch(()=>toast('복사하지 못했어요'))}break}
+    case 'dmore':{const bd=$('#dBody');if(bd){const c=bd.classList.toggle('clamp');b.textContent=c?'더보기 ⌄':'접기 ⌃'}break}
     case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
