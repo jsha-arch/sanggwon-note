@@ -884,7 +884,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.76</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.77</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1060,7 +1060,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.76 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.77 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1497,21 +1497,18 @@ function detailPanels(s,map){
   const real=s.logs.filter(l=>!isSys(l));
   const stat=(l,v,k,b)=>'<div class="rw"><i>'+l+'</i><span>'+v+' <button class="btn" data-act="subOpen" data-v="'+k+'" style="margin-left:8px;padding:3px 10px">'+b+'</button></span></div>';
   const li=leaseInfo(s);
-  const loc='<div class="dpanel'+(ui.dtab==='loc'?' on':'')+'" data-p="loc"><div class="sec dsec"><h3>위치</h3>'
-    +'<div class="minimap" id="dMiniMap"><div class="mmmsg">지도를 불러오는 중…</div></div>'
-    +'<div class="addrrow"><span>'+esc(s.addr)+'</span><button type="button" class="btn" data-act="copyAddr">복사</button></div>'
-    +'<div class="routes" style="margin-top:12px"><span class="rl">길찾기</span>'+routeLinks(s)+'</div>'
-    +'<div style="margin-top:12px"><a class="btn" href="'+map+'" target="_blank" rel="noopener noreferrer">지도 앱에서 크게 보기</a></div></div></div>';
-  const rec='<div class="dpanel'+(ui.dtab==='rec'?' on':'')+'" data-p="rec">'
-    +'<div class="sec"><h3>진행 상황</h3><div class="rows">'+stat('진행 단계',esc(s.stage),'stage','바꾸기')+stat('후보 등급',s.grade==='-'?'미정':esc(s.grade),'grade','바꾸기')+stat('계약 기간',li?esc((s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(li.end)):'<span class="muted">입력 안 함</span>','lease','입력')+stat('계약 가능성',dealScore(s).score+' · '+esc(dealScore(s).label),'score','이유 보기')+'</div></div>'
-    +'<div class="sec"><div class="sechead"><h3>메모</h3><button class="btn" data-act="subOpen" data-v="memo">보기·고치기</button></div><p style="margin:0;white-space:pre-wrap;font-size:14.5px;line-height:1.5">'+(s.memo&&s.memo.trim()?esc(s.memo.trim().slice(0,300)):'<span class="muted">메모가 없어요</span>')+'</p></div>'
-    +'<div class="sec"><div class="sechead"><h3>상담 이력'+(real.length?' · '+real.length+'건':'')+'</h3><button class="btn primary" data-act="subOpen" data-v="logs">＋ 기록 남기기</button></div>'
-    +(real.length?'<div class="logs">'+real.slice(0,5).map(l=>'<div class="log"><div class="lt"><b>'+fmtD(l.date)+'</b><span class="kind k-'+esc(l.kind)+'">'+esc(l.kind)+'</span></div><div class="lx">'+esc(l.text)+'</div></div>').join('')+'</div>'+(real.length>5?'<p class="unit" style="margin:8px 0 0">최근 5건만 보여요. 전부 보려면 \'기록 남기기\' 창에서 확인하세요.</p>':''):'<p class="unit" style="margin:0">아직 기록이 없어요. 통화나 방문 후 바로 남겨 두세요.</p>')+'</div></div>';
+  const calc='<div class="dpanel'+(ui.dtab==='calc'?' on':'')+'" data-p="calc"><div class="sec dsec"><h3>예상 수익 계산</h3>'
+    +'<p class="unit" style="margin:4px 0 14px;font-size:14px;line-height:1.55">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p>'
+    +'<div class="rows"><div class="rw"><i>보증금</i><span>'+won(s.deposit)+'</span></div><div class="rw"><i>월세</i><span>'+rentTxt(s.rent)+'</span></div><div class="rw"><i>권리금</i><span>'+premiumTxt(s.premium)+'</span></div></div>'
+    +'<button class="btn primary" style="width:100%;margin-top:14px;padding:12px" data-act="calcOpen" data-id="'+esc(s.id)+'">계산해 보기</button></div></div>';
+  const chk='<div class="dpanel'+(ui.dtab==='chk'?' on':'')+'" data-p="chk"><div class="sec dsec"><h3>현장 점검표</h3>'
+    +'<p class="unit" id="chkSum" style="margin:4px 0 14px;font-size:14px;line-height:1.55">'+esc(chkSumTxt(s.id))+'</p>'
+    +'<button class="btn primary" style="width:100%;padding:12px" data-act="chkOpen" data-id="'+esc(s.id)+'">점검표 열기</button></div></div>';
   const sm=simList(s);
   const sim='<div class="dpanel'+(ui.dtab==='sim'?' on':'')+'" data-p="sim"><div class="sec"><h3>비슷한 상가</h3>'
     +(sm.length?'<div class="simlist">'+sm.map(x=>'<div class="card lcard" role="button" tabindex="0" data-act="open" data-id="'+esc(x.id)+'"><div class="lph" style="width:84px;height:84px">'+(x.photo?'<img alt="" src="'+x.photo+'">':'<span class="lph-ph">사진 없음</span>')+'</div><div class="lbody"><div class="lprice" style="font-size:16px">월세 '+numTxt(x.deposit)+'/'+numTxt(x.rent)+'</div><div class="lname">'+esc(x.name)+'</div><div class="lsub">'+esc([x.addr,x.floor,isNum(x.pyeong)?x.pyeong+'평':''].filter(Boolean).join(' · '))+'</div></div></div>').join('')+'</div>':'<p class="unit" style="margin:0">비교할 다른 상가가 아직 없어요. 상가를 더 등록하면 같은 동네·비슷한 월세 순으로 보여 드려요.</p>')
     +'</div></div>';
-  return loc+rec+sim;
+  return calc+chk+sim;
 }
 function dIcon(k){
   const m={won:'₩',area:'㎡',floor:'▤',pp:'÷',score:'★',cal:'▦',chat:'✎',pin:'⌖'};
@@ -1521,7 +1518,7 @@ function renderDetail(){
   const el=$('#detail'), s=shops.find(x=>x.id===ui.sel);
   el.classList.toggle('open',!!s);
   if(!s){
-    el.innerHTML=`<div class="placeholder"><div><b>상가를 선택하세요</b>목록에서 고르면 핵심 조건이 여기에 보여요.</div></div>`;
+    el.innerHTML=`<div class="placeholder"><div><b>상가를 선택하세요</b>목록에서 고르면 조건이 여기에 보여요.</div></div>`;
     return;
   }
   const jj=jeonse(s), pp=perPyeong(s), ds=dealScore(s), li=leaseInfo(s), nx=nextDate(s);
@@ -1570,14 +1567,14 @@ function renderDetail(){
       </div>
     </div>
 
-    <div class="dtabs" role="tablist">${[['info','상가 설명'],['loc','위치'],['rec','내 기록'],['sim','비슷한 상가']].map(([k,n])=>'<button type="button" role="tab" class="dtab'+(ui.dtab===k?' on':'')+'" aria-selected="'+(ui.dtab===k)+'" data-act="dtab" data-v="'+k+'">'+n+'</button>').join('')}</div>
+    <div class="dtabs" role="tablist">${[['info','상가 설명'],['calc','예상 수익'],['chk','현장 점검'],['sim','비슷한 상가']].map(([k,n])=>'<button type="button" role="tab" class="dtab'+(ui.dtab===k?' on':'')+'" aria-selected="'+(ui.dtab===k)+'" data-act="dtab" data-v="'+k+'">'+n+'</button>').join('')}</div>
     <div class="dpanel${ui.dtab==='info'?' on':''}" data-p="info">
     <div class="sec dsec"><div class="sechead"><h3>상가 설명</h3><span class="muted" style="font-size:12.5px">${ago(s.updated)} 수정</span></div>
       <ul class="hl">${hl.map(h=>'<li>'+h[0]+'<span>'+h[1]+'</span></li>').join('')}</ul>
       ${descHtml}
     </div>
 
-    <div class="sec"><h3>핵심 조건</h3><div class="tiles">
+    <div class="sec"><h3>조건</h3><div class="tiles">
       <div class="tile"><i>보증금</i><b>${won(s.deposit)}</b></div>
       <div class="tile"><i>월세</i><b>${rentTxt(s.rent)}</b></div>
       <div class="tile"><i>권리금</i><b>${premiumTxt(s.premium)}</b></div>
@@ -1586,11 +1583,12 @@ function renderDetail(){
       <div class="tile"><i>전용면적</i><b>${isNum(s.pyeong)?s.pyeong+'평':'-'}</b><small>${isNum(s.pyeong)?'약 '+(Math.round(s.pyeong*3.3058*10)/10)+'㎡':''}</small></div>
     </div></div>
 
-    <div class="sec"><div class="sechead"><h3>예상 수익 계산</h3><button class="btn" data-act="calcOpen" data-id="${esc(s.id)}">계산해 보기</button></div>
-      <p class="unit" style="margin:0;font-size:13px">예상 월매출을 넣으면 월 순이익, 임대료 비율, 손익분기, 투자 회수 기간을 계산해요.</p></div>
-
-    <div class="sec"><div class="sechead"><h3>현장 점검표</h3><button class="btn" data-act="chkOpen" data-id="${esc(s.id)}">열기</button></div>
-      <p class="unit" id="chkSum" style="margin:0;font-size:13px">${esc(chkSumTxt(s.id))}</p></div>
+    <div class="sec dsec" id="dLoc"><h3>위치</h3>
+      <div class="minimap" id="dMiniMap"><div class="mmmsg">지도를 불러오는 중…</div></div>
+      <div class="addrrow"><span>${esc(s.addr)}</span><button type="button" class="btn" data-act="copyAddr">복사</button></div>
+      <div class="routes" style="margin-top:12px"><span class="rl">길찾기</span>${routeLinks(s)}</div>
+      <div style="margin-top:12px"><a class="btn" href="${map}" target="_blank" rel="noopener noreferrer">지도 앱에서 크게 보기</a></div>
+    </div>
 
     <div class="sec"><h3>정보</h3><div class="rows">
       <div class="rw"><i>담당</i><span>${s.contact?esc(s.contact):'<span class="muted">-</span>'}</span></div>
@@ -1610,7 +1608,7 @@ function dPostRender(){
   const b=$('#dBody'),btn=$('#dMoreBtn');
   if(b&&btn&&b.scrollHeight>b.clientHeight+4)btn.hidden=false;
   if(dmap){try{dmap.remove()}catch(e){}dmap=null}
-  if(ui.dtab==='loc')dMiniInit();
+  if(ui.dtab==='info')dMiniInit();
 }
 function dMiniDraw(g,s){
   const box=$('#dMiniMap');if(!box||typeof L==='undefined')return;
@@ -1639,7 +1637,7 @@ async function dMiniInit(go){
     const j=await r.json();
     geo[q]=j&&j[0]?[Number(j[0].lat),Number(j[0].lon)]:0;saveGeo();
   }catch(e){const b2=$('#dMiniMap');if(b2)b2.innerHTML='<div class="mmmsg">위치 검색에 연결하지 못했어요.<br>인터넷을 확인해 주세요.<button type="button" class="btn" data-act="dmapGo">다시 시도</button></div>';return}
-  if(ui.sel===s.id&&ui.dtab==='loc')dMiniInit();
+  if(ui.sel===s.id&&ui.dtab==='info')dMiniInit();
 }
 function subCard(k,s){
   switch(k){
@@ -2866,7 +2864,7 @@ document.addEventListener('click',e=>{
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
     case 'subTab':subKind=b.dataset.v;subRender();{const f=$('#subBody');if(f)f.scrollTop=0}break;
     case 'subBack':$('#subDlg').close();if(subFrom==='menu'){menuShopRender();menuView('info');$('#menuDlg').showModal()}break;
-    case 'dtab':{ui.dtab=b.dataset.v;document.querySelectorAll('#detail .dtab').forEach(x=>{const on=x.dataset.v===ui.dtab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});document.querySelectorAll('#detail .dpanel').forEach(x=>x.classList.toggle('on',x.dataset.p===ui.dtab));if(ui.dtab==='loc'){const bx=$('#dMiniMap');if(bx&&!bx.dataset.ok)dMiniInit();else if(dmap)setTimeout(()=>{try{dmap.invalidateSize()}catch(e){}},60)}const tb=$('#detail .dtabs'),dt=$('#detail');if(tb&&dt&&dt.scrollTop>tb.offsetTop)dt.scrollTop=tb.offsetTop;break}
+    case 'dtab':{const goLoc=b.dataset.v==='loc';ui.dtab=goLoc?'info':b.dataset.v;document.querySelectorAll('#detail .dtab').forEach(x=>{const on=x.dataset.v===ui.dtab;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});document.querySelectorAll('#detail .dpanel').forEach(x=>x.classList.toggle('on',x.dataset.p===ui.dtab));if(ui.dtab==='info'){const bx=$('#dMiniMap');if(bx&&!bx.dataset.ok)dMiniInit();else if(dmap)setTimeout(()=>{try{dmap.invalidateSize()}catch(e){}},60)}if(goLoc){const lc=$('#dLoc');if(lc)setTimeout(()=>lc.scrollIntoView({behavior:'smooth',block:'center'}),80)}const tb=$('#detail .dtabs'),dt=$('#detail');if(tb&&dt&&dt.scrollTop>tb.offsetTop)dt.scrollTop=tb.offsetTop;break}
     case 'dmapGo':dMiniInit(true);break;
     case 'copyAddr':{const sh=shops.find(x=>x.id===ui.sel);if(sh){(navigator.clipboard?navigator.clipboard.writeText(sh.addr):Promise.reject()).then(()=>toast('주소를 복사했어요')).catch(()=>toast('복사하지 못했어요'))}break}
     case 'dmore':{const bd=$('#dBody');if(bd){const c=bd.classList.toggle('clamp');b.textContent=c?'더보기 ⌄':'접기 ⌃'}break}
