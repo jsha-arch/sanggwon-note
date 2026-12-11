@@ -493,6 +493,9 @@ dialog.pview .pvbar .btn[hidden]{display:none}
 .sparts{list-style:none;margin:0 0 8px;padding:0;font-size:13.5px}
 .sparts li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
 .sparts li b.neg{color:#c0392b}
+@media(max-width:899px){
+  .top .btn.icon,.mapbtn,.m-dup{display:none!important}
+}
 .tabbar{display:none}
 @media(max-width:899px){
   .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(20,30,40,.06)}
@@ -881,8 +884,8 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.75</span><span class="sp"></span>
-        <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
+        <h1>상가노트</h1><span class="ver">v0.76</span><span class="sp"></span>
+        <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
       </div>
@@ -1046,19 +1049,19 @@ next();
     <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
     </div>
     <div class="mgrp" id="mg-view" hidden>
-    <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
+    <button class="btn m-dup" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
     <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
     </div>
     <div class="mgrp" id="mg-link" hidden>
     <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
-    <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
+    <button class="btn m-dup" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
     </div>
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.75 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
-    <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.76 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
     <button class="btn" data-act="exportCsv">엑셀 파일로 내려받기<small>상가 목록을 엑셀(.csv)로 저장해요. 보고용·정리용이에요 (샘플 제외).</small></button>
@@ -2233,6 +2236,12 @@ async function doSync(manual){
     if(syncAgain){syncAgain=false;scheduleSync()}
   }
 }
+(function(){let tm=0,lp=0;const chip=()=>$('#syncChip');
+  document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#syncChip');if(!c)return;lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;openSync()},650)});
+  ['pointerup','pointercancel','pointerleave','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='pointermove'&&!(e.target.closest&&e.target.closest('#syncChip')))return;if(ev==='pointermove')return;clearTimeout(tm)}));
+  document.addEventListener('click',e=>{if(lp&&e.target.closest&&e.target.closest('#syncChip')){lp=0;e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#syncChip'))e.preventDefault()});
+})();
 function openSync(){
   $('#s-url').value=sync.url;$('#s-token').value=sync.token;$('#s-err').textContent='';
   $('#syncDlg').showModal();
