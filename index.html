@@ -187,6 +187,10 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .mgrp[hidden],.mgrid[hidden],#menuBar[hidden]{display:none}
 #menuBar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 #menuBar .btn{width:auto;padding:8px 14px;font-weight:700}
+.subtabs{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:700;color:#333;cursor:pointer;white-space:nowrap}
+.subtab.on{background:var(--brand,#0f6b5c);border-color:var(--brand,#0f6b5c);color:#fff}
 #menuShop{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 #menuShop[hidden]{display:none}
 #menuShop .btn.dim{opacity:.6}
@@ -792,7 +796,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.66</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.67</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -922,8 +926,9 @@ next();
 
 <dialog id="subDlg" class="menu" aria-label="상가 상세 항목">
   <div class="fhead"><h2 id="subTitle"></h2></div>
+  <div id="subTabs" class="subtabs" role="tablist"></div>
   <div class="fbody" id="subBody"></div>
-  <div class="ffoot"><button class="btn" data-act="subClose">닫기</button></div>
+  <div class="ffoot" style="display:flex;gap:8px"><button class="btn" data-act="subBack" style="flex:1">← 상가 정보</button><button class="btn" data-act="subClose" style="flex:1">닫기</button></div>
 </dialog>
 <dialog id="qrDlg" class="menu" aria-label="폰에서 열기">
   <div class="fhead"><h2>폰에서 열기</h2></div>
@@ -966,7 +971,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.66 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.67 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1469,6 +1474,8 @@ const SUBS={lease:'계약 기간',stage:'진행 단계',score:'계약 가능성'
 let subKind=null,subShopId=null;
 function subRender(){
   const d=$('#subDlg');if(!d||!d.open)return;
+  $('#subTabs').innerHTML=Object.keys(SUBS).map(k=>'<button type="button" role="tab" class="subtab'+(k===subKind?' on':'')+'" aria-selected="'+(k===subKind)+'" data-act="subTab" data-v="'+k+'">'+SUBS[k]+'</button>').join('');
+  const on=$('#subTabs .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
   const s=shops.find(x=>x.id===subShopId);
   if(!s){
     subShopId=null;
@@ -2627,6 +2634,8 @@ document.addEventListener('click',e=>{
     case 'subPick':subShopId=b.dataset.id;subRender();break;
     case 'subChange':subShopId=null;subRender();break;
     case 'subNeed':toast('먼저 목록에서 상가를 하나 열어 주세요');break;
+    case 'subTab':subKind=b.dataset.v;subRender();{const f=$('#subBody');if(f)f.scrollTop=0}break;
+    case 'subBack':$('#subDlg').close();menuShopRender();menuView('info');$('#menuDlg').showModal();break;
     case 'subClose':$('#subDlg').close();break;
     case 'closeMenu':$('#menuDlg').close();break;
     case 'statsOpen':$('#menuDlg').close();renderStats();$('#statsDlg').showModal();break;
