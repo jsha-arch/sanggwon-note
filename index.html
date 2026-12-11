@@ -796,7 +796,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.68</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.69</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -971,7 +971,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.68 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.69 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1490,13 +1490,35 @@ function subRender(){
 }
 function subOpen(k){subKind=k;subShopId=ui.sel||(shops.length===1?shops[0].id:null);$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
 const MGRP={info:'상가 정보',calc:'계산',view:'지도·비교',link:'알림·연결',app:'앱·폰',data:'내 자료',help:'안내·요금'};
+let menuGrpNow=null,menuRet=null,escAt=0;
+function cmpCloseLbl(){return menuRet?'← 이전':'닫기'}
 function menuView(g){
+  menuGrpNow=g;
   $('#menuGrid').hidden=!!g;$('#menuBar').hidden=!g;
   document.querySelectorAll('#menuDlg .mgrp').forEach(x=>{x.hidden=x.id!=='mg-'+g});
   $('#menuDlg .fhead h2').textContent=g?MGRP[g]:'더보기';
   if(g)$('#menuGName').textContent=MGRP[g];
   const fb=$('#menuDlg .fbody');if(fb)fb.scrollTop=0;
 }
+const RET_MAP={lawOpen:'lawClose',feeOpen:'feeClose',statsOpen:'statsClose',qrOpen:'qrClose',installOpen:'installClose',planOpen:'planClose',privOpen:'privClose',syncSetup:'syncClose',cmpOpen:'cmpClose',mapOpen:'mapClose'};
+const RET_CLOSE=Object.values(RET_MAP);
+function retLabel(txt){RET_CLOSE.forEach(c=>{const x=document.querySelector('[data-act="'+c+'"]');if(x)x.textContent=txt})}
+function menuReopen(){
+  const g=menuRet;menuRet=null;retLabel('닫기');
+  if(!g)return;
+  menuShopRender();menuView(g);const m=$('#menuDlg');if(!m.open)m.showModal();
+}
+window.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(RET_MAP[a]&&b.closest('#menuDlg')&&menuGrpNow&&menuGrpNow!=='info'){
+    menuRet=menuGrpNow;setTimeout(()=>{if(menuRet){retLabel('닫기');const x=document.querySelector('[data-act="'+RET_MAP[a]+'"]');if(x)x.textContent='← 이전'}},40);
+  }else if(menuRet&&RET_CLOSE.includes(a)){setTimeout(menuReopen,0)}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')escAt=Date.now()});
+document.addEventListener('close',e=>{
+  if(menuRet&&e.target&&e.target.tagName==='DIALOG'&&e.target.id!=='menuDlg'&&Date.now()-escAt<600)menuReopen();
+},true);
 function menuShopRender(){
   const box=$('#menuShop'),s=shops.find(x=>x.id===ui.sel),g=$('#menuLawGlobal');
   if(g){g.hidden=false;if(s)g.dataset.id=s.id;else delete g.dataset.id}
@@ -2419,12 +2441,12 @@ function cmpRender(){
   const body=$('#cmpBody'), foot=$('#cmpFoot'), st=body.scrollTop;
   if(cmp.view==='pick'){
     $('#cmpTitle').textContent='비교할 상가 고르기';
-    if(shops.length<2){body.innerHTML='<p class="unit">비교하려면 상가가 2곳 이상 필요해요.</p>';foot.innerHTML='<button class="btn" data-act="cmpClose">닫기</button>';return}
+    if(shops.length<2){body.innerHTML='<p class="unit">비교하려면 상가가 2곳 이상 필요해요.</p>';foot.innerHTML='<button class="btn" data-act="cmpClose">'+cmpCloseLbl()+'</button>';return}
     const list=[...shops].sort((x,y)=>y.updated-x.updated);
     body.innerHTML='<p class="unit" style="margin:0 0 8px">2~3곳을 눌러 고른 뒤 <b>비교하기</b>를 누르세요. ('+cmp.ids.length+'/3)</p>'+
       list.map(s=>{const on=cmp.ids.includes(s.id);
         return `<button class="cmpitem${on?' on':''}" data-act="cmpToggle" data-id="${esc(s.id)}" aria-pressed="${on}"><span class="ck">${on?'✓':''}</span><span><b>${esc(s.name)}</b><small>${esc(s.stage)} · 월세 ${rentTxt(s.rent)} · ${esc(s.addr)}</small></span></button>`}).join('');
-    foot.innerHTML='<button class="btn" data-act="cmpClose">닫기</button><button class="btn primary" data-act="cmpGo"'+(cmp.ids.length<2?' disabled':'')+'>비교하기</button>';
+    foot.innerHTML='<button class="btn" data-act="cmpClose">'+cmpCloseLbl()+'</button><button class="btn primary" data-act="cmpGo"'+(cmp.ids.length<2?' disabled':'')+'>비교하기</button>';
     body.scrollTop=st;
     return;
   }
@@ -2623,7 +2645,7 @@ document.addEventListener('click',e=>{
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
     case 'delLog':deleteLog();break;
-    case 'menu':updateNotifBtn();menuShopRender();menuView(null);$('#menuDlg').showModal();break;
+    case 'menu':menuRet=null;updateNotifBtn();menuShopRender();menuView(null);$('#menuDlg').showModal();break;
     case 'menuGrp':menuView(b.dataset.g);break;
     case 'menuBack':menuView(null);break;
     case 'subOpen':subOpen(b.dataset.v);break;
