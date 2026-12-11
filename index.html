@@ -893,7 +893,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.78</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.79</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1069,7 +1069,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.78 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.79 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1096,12 +1096,6 @@ next();
   <div class="fhead"><h2>월별 실적</h2></div>
   <div class="fbody" id="statsBody"></div>
   <div class="ffoot"><button class="btn" data-act="statsClose">닫기</button></div>
-</dialog>
-<dialog id="chkDlg" class="menu sheet" aria-label="현장 점검표">
-  <div class="grab" id="chkGrab" aria-hidden="true"><i></i></div>
-  <div class="fhead"><h2 id="chkTitle">현장 점검표</h2><span class="unit" style="font-size:12px;width:100%;margin-top:-4px">위 손잡이를 끌어 높이 조절 · 아래로 내리면 닫혀요</span></div>
-  <div class="fbody" id="chkBody"></div>
-  <div class="ffoot"><button class="btn primary" data-act="chkClose">닫기</button></div>
 </dialog>
 <dialog id="feeDlg" class="menu sheet" aria-label="중개보수 계산">
   <div class="grab" id="feeGrab" aria-hidden="true"><i></i></div>
@@ -1502,8 +1496,9 @@ function detailPanels(s,map){
   const li=leaseInfo(s);
   const calc='<div class="dpanel'+(ui.dtab==='calc'?' on':'')+'" data-p="calc"><div class="sec dsec"><h3>예상 수익 계산</h3>'+calcHtml(s)+'</div></div>';
   const chk='<div class="dpanel'+(ui.dtab==='chk'?' on':'')+'" data-p="chk"><div class="sec dsec"><h3>현장 점검표</h3>'
-    +'<p class="unit" id="chkSum" style="margin:4px 0 14px;font-size:14px;line-height:1.55">'+esc(chkSumTxt(s.id))+'</p>'
-    +'<button class="btn primary" style="width:100%;padding:12px" data-act="chkOpen" data-id="'+esc(s.id)+'">점검표 열기</button></div></div>';
+    +'<div class="calcsum" id="chkSum" style="font-weight:600">'+esc(chkSumTxt(s.id))+'</div>'
+    +'<div id="chkBody"></div>'
+    +'<p class="unit" id="chkSaved" style="margin:10px 0 0;font-size:12.5px">버튼을 누르면 바로 저장돼요</p></div></div>';
   const sm=simList(s);
   const sim='<div class="dpanel'+(ui.dtab==='sim'?' on':'')+'" data-p="sim"><div class="sec"><h3>비슷한 상가</h3>'
     +(sm.length?'<div class="simlist">'+sm.map(x=>'<div class="card lcard" role="button" tabindex="0" data-act="open" data-id="'+esc(x.id)+'"><div class="lph" style="width:84px;height:84px">'+(x.photo?'<img alt="" src="'+x.photo+'">':'<span class="lph-ph">사진 없음</span>')+'</div><div class="lbody"><div class="lprice" style="font-size:16px">월세 '+numTxt(x.deposit)+'/'+numTxt(x.rent)+'</div><div class="lname">'+esc(x.name)+'</div><div class="lsub">'+esc([x.addr,x.floor,isNum(x.pyeong)?x.pyeong+'평':''].filter(Boolean).join(' · '))+'</div></div></div>').join('')+'</div>':'<p class="unit" style="margin:0">비교할 다른 상가가 아직 없어요. 상가를 더 등록하면 같은 동네·비슷한 월세 순으로 보여 드려요.</p>')
@@ -1605,7 +1600,7 @@ function renderDetail(){
 }
 let dmap=null;
 function dPostRender(){
-  if(ui.sel){calcId=ui.sel;calcRun(true)}
+  if(ui.sel){calcId=ui.sel;calcRun(true);chkId=ui.sel;chkRender()}
   const b=$('#dBody'),btn=$('#dMoreBtn');
   if(b&&btn&&b.scrollHeight>b.clientHeight+4)btn.hidden=false;
   if(dmap){try{dmap.remove()}catch(e){}dmap=null}
@@ -2524,7 +2519,7 @@ function calIcs(s,lease){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); a.download=(lease?'계약갱신-':'상담-')+c.start+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   toast('캘린더 파일을 내려받았어요. 열어서 추가하세요');
 }
-function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId)}
+function chkSumUpdate(){const e=$('#chkSum');if(e&&chkId)e.textContent=chkSumTxt(chkId);const sv=$('#chkSaved');if(sv){sv.textContent=(sync.url&&sync.token)?'✓ 저장됨 · 구글 시트(점검표 탭)에도 올라가요':'✓ 이 폰에 저장됨 (시트를 연결하면 시트에도 올라가요)';sv.style.color='var(--accent)'}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='k-note'&&chkId){const v=chkLoad(chkId);v.note=e.target.value.slice(0,1000);chkSave(chkId,v);chkSumUpdate()}});
 /* ── 예상 수익 계산기 (입력값은 이 기기에만 저장하고 시트로 보내지 않습니다. 금액 단위: 만원) ── */
 const CALCKEY='sanggwon-note.calc';
@@ -2597,7 +2592,7 @@ function sheetDrag(dlg,grab){
 sheetDrag($('#feeDlg'),$('#feeGrab'));
 sheetDrag($('#lawDlg'),$('#lawGrab'));
 sheetDrag($('#fltDlg'),$('#fltGrab'));
-sheetDrag($('#chkDlg'),$('#chkGrab'));
+
 sheetDrag($('#cmpDlg'),$('#cmpGrab'));
 /* ── 상가 비교 (2~3곳 선택 → 조건 비교표) ── */
 const cmp={ids:[],view:'pick'};
@@ -2884,9 +2879,8 @@ document.addEventListener('click',e=>{
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
     case 'pvNext':pv.i=(pv.i+1)%pv.list.length;pvShow();break;
-    case 'chkOpen':{const s=shops.find(x=>x.id===id);if(!s)break;chkId=id;$('#chkTitle').textContent=s.name+' 점검표';chkRender();const d=$('#chkDlg');d.style.setProperty('--sh','68dvh');if(!d.open)d.show();break}
+    case 'chkOpen':{if(ui.sel!==id)break;const bt=document.querySelector('#detail .dtab[data-v=chk]');if(bt)bt.click();break}
     case 'chkSet':{if(!chkId)break;const k=b.dataset.k,c=chkLoad(chkId);if(!CHK_ALL.includes(k))break;const o=CHK_OPTS[k][Number(b.dataset.i)];if(!o)break;{const cur=chkList(c.items[k],k),has=cur.includes(o),nx=CHK_MULTI[k]?CHK_OPTS[k].filter(x=>x===o?!has:cur.includes(x)):(has?[]:[o]);if(nx.length)c.items[k]=nx.join(',');else delete c.items[k]}chkSave(chkId,c);chkRender();chkSumUpdate();break}
-    case 'chkClose':$('#chkDlg').close();break;
     case 'calcOpen':calcOpen(id);break;
     case 'calcClear':{if(!confirm('이 상가에 입력한 예상 수익 숫자를 모두 지울까요?'))break;calcSave(calcId,{...CALC_DEF});const sh=shops.find(x=>x.id===calcId);if(sh){renderDetail();const bt=document.querySelector('#detail .dtab[data-v=calc]');if(bt)bt.click()}break}
     case 'feeOpen':$('#menuDlg').close();feeOpen();break;
