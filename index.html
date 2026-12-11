@@ -178,6 +178,15 @@ dialog form{display:flex;flex-direction:column;max-height:inherit}
 .todo i{font-style:normal;font-weight:700;font-size:13px}
 .todo .late{color:var(--danger)}
 .todo.on .late{color:#ffd9d4}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mtile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border:1px solid var(--line);border-radius:14px;background:#fff;font:inherit;cursor:pointer;color:#222}
+.mtile svg{width:42px;height:42px;padding:9px;border-radius:50%;background:var(--tb);stroke:var(--tf);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;box-sizing:border-box}
+.mtile span{font-size:12.5px;font-weight:700;line-height:1.2;text-align:center;word-break:keep-all}
+.mtile:active{background:#f3f6f5}
+.mgrp{display:flex;flex-direction:column;gap:8px}
+.mgrp[hidden],.mgrid[hidden],#menuBar[hidden]{display:none}
+#menuBar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#menuBar .btn{width:auto;padding:8px 14px;font-weight:700}
 #menuShop{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 #menuShop[hidden]{display:none}
 #menuShop .btn.dim{opacity:.6}
@@ -783,7 +792,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.65</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.66</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="구글 시트와 동기화">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -930,25 +939,47 @@ next();
 <dialog id="menuDlg" class="menu" aria-label="더보기">
   <div class="fhead"><h2>더보기</h2></div>
   <div class="fbody">
-    <div id="menuShop" hidden></div>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.65 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <div id="menuBar" hidden><button class="btn" data-act="menuBack">← 더보기</button><b id="menuGName"></b></div>
+    <div id="menuGrid" class="mgrid">
+      <button type="button" class="mtile" data-act="menuGrp" data-g="info" style="--tb:#e8f3ff;--tf:#1d6fd1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>상가 정보</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="calc" style="--tb:#fff2e0;--tf:#c26a00"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4"/></svg><span>계산</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="view" style="--tb:#e6f6ee;--tf:#0f8a55"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>지도·비교</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="link" style="--tb:#fdeaf0;--tf:#c2306a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>알림·연결</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="app" style="--tb:#efe9ff;--tf:#6a42c9"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><span>앱·폰</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="data" style="--tb:#e9f1f1;--tf:#2f6f6f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l2 2h9v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18.5z"/><path d="M3.5 7.5v-1A1.5 1.5 0 0 1 5 5h4l2 2.5"/></svg><span>내 자료</span></button>
+      <button type="button" class="mtile" data-act="menuGrp" data-g="help" style="--tb:#f1f1ee;--tf:#5b5f66"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>안내·요금</span></button>
+    </div>
+    <div class="mgrp" id="mg-info" hidden><div id="menuShop" hidden></div></div>
+    <div class="mgrp" id="mg-calc" hidden>
+    <button class="btn" id="menuLawGlobal" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
+    <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
+    </div>
+    <div class="mgrp" id="mg-view" hidden>
     <button class="btn" data-act="mapOpen">지도 보기<small>상가 위치를 지도에 핀으로 보고, 핀을 눌러 바로 상세로 갑니다.</small></button>
     <button class="btn" data-act="cmpOpen">상가 비교하기<small>2~3곳을 골라 보증금·월세·권리금·점수를 한 표로 비교합니다.</small></button>
-    <button class="btn" data-act="feeOpen">중개보수 계산<small>보증금·월세를 넣으면 상가 임대차 중개보수(0.9% 이내)를 계산합니다.</small></button>
-    <button class="btn" id="menuLawGlobal" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지, 재계약 때 월세를 얼마까지 올릴 수 있는지 알려 줍니다.</small></button>
+    <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
+    </div>
+    <div class="mgrp" id="mg-link" hidden>
+    <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
+    <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
+    </div>
+    <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="syncSetup">구글 시트 연결 설정<small>점포관리 시트와 폰·PC 데이터를 맞춥니다.</small></button>
-    <button class="btn" id="notifBtn" data-act="notifToggle">상담 알림<small id="notifSmall">다음 상담일이 오늘이거나 지난 상가를 알려 줍니다.</small></button>
-    <button class="btn" data-act="statsOpen">월별 실적<small>이번 달 등록·상담·계약 완료와 최근 6개월 흐름을 봅니다.</small></button>
-    <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
-    <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.66 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
+    </div>
+    <div class="mgrp" id="mg-data" hidden>
     <button class="btn" data-act="exportCsv">엑셀 파일로 내려받기<small>상가 목록을 엑셀(.csv)로 저장해요. 보고용·정리용이에요 (샘플 제외).</small></button>
     <button class="btn" data-act="export">백업 파일 내려받기<small>폰·PC 사이 옮기거나 보관할 때 쓰세요.</small></button>
     <button class="btn" data-act="import">백업 파일 불러오기<small>같은 상가는 덮어쓰고 나머지는 추가해요.</small></button>
+    <button class="btn" data-act="sample">샘플 3건 넣어보기<small>연습용 가상 데이터입니다. 이름에 (샘플)이 붙어요.</small></button>
+    <button class="btn" id="sampleClearBtn" data-act="sampleClear">샘플 지우기<small>이름에 (샘플)이 붙은 연습용 상가를 모두 지웁니다. 시트에는 영향이 없어요.</small></button>
+    </div>
+    <div class="mgrp" id="mg-help" hidden>
     <button class="btn" data-act="planOpen">요금제 보기<small>무료(상가 10곳까지)와 프로 요금제 비교. 결제는 아직 시험 모드예요.</small></button>
     <button class="btn" data-act="privOpen">개인정보·이용 안내<small>어디에 저장되는지, 입력하면 안 되는 정보를 확인하세요.</small></button>
+    </div>
     <input id="file" type="file" accept="application/json,.json" hidden>
   </div>
   <div class="ffoot"><button class="btn" data-act="closeMenu">닫기</button></div>
@@ -1451,14 +1482,21 @@ function subRender(){
   $('#subBody').innerHTML=subCard(subKind,s)+(shops.length>1?'<button class="btn" data-act="subChange" style="margin-top:10px;width:100%">다른 상가 보기</button>':'');
 }
 function subOpen(k){subKind=k;subShopId=ui.sel||(shops.length===1?shops[0].id:null);$('#menuDlg').close();const d=$('#subDlg');if(!d.open)d.showModal();subRender()}
+const MGRP={info:'상가 정보',calc:'계산',view:'지도·비교',link:'알림·연결',app:'앱·폰',data:'내 자료',help:'안내·요금'};
+function menuView(g){
+  $('#menuGrid').hidden=!!g;$('#menuBar').hidden=!g;
+  document.querySelectorAll('#menuDlg .mgrp').forEach(x=>{x.hidden=x.id!=='mg-'+g});
+  $('#menuDlg .fhead h2').textContent=g?MGRP[g]:'더보기';
+  if(g)$('#menuGName').textContent=MGRP[g];
+  const fb=$('#menuDlg .fbody');if(fb)fb.scrollTop=0;
+}
 function menuShopRender(){
   const box=$('#menuShop'),s=shops.find(x=>x.id===ui.sel),g=$('#menuLawGlobal');
-  if(g)g.hidden=true;
+  if(g){g.hidden=false;if(s)g.dataset.id=s.id;else delete g.dataset.id}
   if(!s){
     const n=(title,small,k)=>'<button class="btn" data-act="subOpen" data-v="'+k+'">'+title+'<small>'+small+'</small></button>';
     box.hidden=false;
     box.innerHTML='<div class="mhead">상가별 항목 · 누르면 상가를 고를 수 있어요</div>'
-      +'<button class="btn" data-act="lawOpen">임대차 보호 확인<small>환산보증금을 계산해 상가임대차보호법이 적용되는지 확인해요. 상가를 열고 누르면 그 상가 값이 자동으로 들어가요.</small></button>'
       +n('계약 기간','계약 시작·종료일과 갱신 요구 기간','lease')
       +n('진행 단계','단계를 바꿀 수 있어요','stage')
       +n('계약 가능성','점수와 이유를 봐요','score')
@@ -1471,7 +1509,6 @@ function menuShopRender(){
   const b=(act,extra,title,small)=>'<button class="btn" data-act="'+act+'" '+extra+'>'+title+'<small>'+esc(small)+'</small></button>';
   box.hidden=false;
   box.innerHTML='<div class="mhead">선택한 상가 · '+esc(s.name)+'</div>'
-    +b('lawOpen','data-id="'+esc(s.id)+'"','임대차 보호 확인',lawSumTxt(s))
     +b('subOpen','data-v="lease"','계약 기간',li?(s.leaseStart?fmtFull(s.leaseStart)+' ~ ':'~ ')+fmtFull(li.end):'아직 입력 안 했어요')
     +b('subOpen','data-v="stage"','진행 단계',s.stage)
     +b('subOpen','data-v="score"','계약 가능성',ds.score+' · '+ds.label)
@@ -2579,7 +2616,9 @@ document.addEventListener('click',e=>{
     case 'nextAdd':{const base=$('#l-date').value||today();$('#l-next').value=v==='0'?'':addDays(base,Number(v))}break;
     case 'cancelLog':$('#logDlg').close();break;
     case 'delLog':deleteLog();break;
-    case 'menu':updateNotifBtn();menuShopRender();$('#menuDlg').showModal();break;
+    case 'menu':updateNotifBtn();menuShopRender();menuView(null);$('#menuDlg').showModal();break;
+    case 'menuGrp':menuView(b.dataset.g);break;
+    case 'menuBack':menuView(null);break;
     case 'subOpen':subOpen(b.dataset.v);break;
     case 'qrOpen':qrOpen();break;
     case 'qrClose':$('#qrDlg').close();break;
