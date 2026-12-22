@@ -105,6 +105,10 @@ button{cursor:pointer}
 .empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;height:56px;padding:0 22px;border-radius:99px;font-size:16px;box-shadow:0 8px 24px rgba(15,107,92,.35)}
 
+.btn.primary[data-act=new]{background:#d92d20;border-color:#d92d20;color:#fff}
+.btn.primary[data-act=new]:hover{background:#b42318}
+.fab[data-act=new]{box-shadow:0 8px 24px rgba(217,45,32,.4)}
+
 /* ── 상세 ── */
 .dwrap{max-width:720px;margin:0 auto;padding:12px 16px 40px}
 .dbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -314,15 +318,15 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #splash{position:fixed;inset:0;z-index:99999;background:#0f6b5c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .4s}
 #splash.out{opacity:0;pointer-events:none}
 #splash{background:radial-gradient(circle at 50% 44%,#168a75 0,#0f6b5c 42%,#0a4f44 100%);overflow:hidden}
-#splash::before{content:"";position:absolute;left:50%;top:44%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,190,.55) 0,rgba(255,244,190,.22) 38%,rgba(255,244,190,0) 70%);animation:splGlow 2s ease-in-out both}
+#splash::before{content:"";position:absolute;left:50%;top:44%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(255,45,45,.95) 0,rgba(255,45,45,.55) 36%,rgba(255,45,45,0) 70%);animation:splGlow 2s ease-in-out both}
 #splash svg,#splash b,#splash span{position:relative}
-#splash svg{margin-bottom:6px;filter:drop-shadow(0 0 14px rgba(255,244,190,.85));animation:splPop .7s cubic-bezier(.2,.9,.3,1.2) both,splLit 2s ease-in-out .3s both}
-#splash b{font-size:34px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(100deg,#fff 0,#fff 40%,#fff3b8 50%,#fff 60%,#fff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:splRise .6s .15s both,splShine 1.3s .6s ease-in-out both}
+#splash svg{margin-bottom:6px;filter:drop-shadow(0 0 14px rgba(255,60,50,.9));animation:splPop .7s cubic-bezier(.2,.9,.3,1.2) both,splLit 2s ease-in-out .3s both}
+#splash b{font-size:34px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(100deg,#fff 0,#fff 40%,#ff9d94 50%,#fff 60%,#fff 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:splRise .6s .15s both,splShine 1.3s .6s ease-in-out both}
 #splash span{font-size:15px;opacity:.85;letter-spacing:.2px;animation:splRise .6s .3s both}
 @keyframes splPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes splRise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @keyframes splGlow{0%{opacity:0;transform:scale(.6)}35%{opacity:1;transform:scale(1)}65%{opacity:.75;transform:scale(1.08)}100%{opacity:1;transform:scale(1.15)}}
-@keyframes splLit{0%,100%{filter:drop-shadow(0 0 10px rgba(255,244,190,.6))}50%{filter:drop-shadow(0 0 24px rgba(255,244,190,1))}}
+@keyframes splLit{0%,100%{filter:drop-shadow(0 0 10px rgba(255,60,50,.7))}50%{filter:drop-shadow(0 0 26px rgba(255,60,50,1))}}
 @keyframes splShine{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){#splash *,#splash::before{animation:none!important}}
 @media print{#splash{display:none!important}}
@@ -898,7 +902,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.82</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.83</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1074,7 +1078,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.82 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.83 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
