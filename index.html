@@ -105,9 +105,9 @@ button{cursor:pointer}
 .empty .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;height:56px;padding:0 22px;border-radius:99px;font-size:16px;box-shadow:0 8px 24px rgba(15,107,92,.35)}
 
-.btn.primary[data-act=new]{background:#f5b301;border:3px solid #fff;color:#000;box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.btn.primary[data-act=new]{background:#f5b301;border-color:#f5b301;color:#000;font-size:17px;letter-spacing:1px;text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff,1.5px 1.5px #fff,-1.5px 1.5px #fff,1.5px -1.5px #fff,-1.5px -1.5px #fff}
 .btn.primary[data-act=new]:hover{background:#dd9f00}
-.fab.fab[data-act=new]{box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.fab.fab[data-act=new]{box-shadow:0 8px 24px rgba(245,179,1,.45)}
 
 /* ── 상세 ── */
 .dwrap{max-width:720px;margin:0 auto;padding:12px 16px 40px}
@@ -902,7 +902,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.87</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.88</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1078,7 +1078,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.87 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.88 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
