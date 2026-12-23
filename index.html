@@ -648,13 +648,13 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <button class="in-give" data-in="rentnew"><span class="in-badge">상가 내놓기</span><span class="in-gt">상가·사무실·점포 내놓기</span><span class="in-gs">건물주 · 임차인 누구나</span><span class="in-go2">›</span></button>
   </section>
   <section class="in-s in-page" id="inBun" hidden>
-    <div class="in-ph"><h2>분양</h2><span class="in-ico">🔍</span></div>
-    <div class="in-seg"><button class="on" data-in="seg">상가 분양</button><button data-in="seg">지식산업센터</button></div>
+    <div class="in-ph"><h2>상가매매</h2><span class="in-ico">🔍</span></div>
+    <div class="in-seg"><button class="on" data-in="seg">상가 매매</button><button data-in="seg">지식산업센터</button></div>
     <div class="in-chips"><button class="on" data-in="chip">전국</button><button data-in="chip">서울</button><button data-in="chip">경기</button><button data-in="chip">인천</button><button data-in="chip">부산</button><button data-in="chip">대전</button></div>
-    <div class="in-two"><button data-in="soon" data-n="관심 지역 설정">📍 관심 지역 설정</button><button data-in="soon" data-n="분양 수익률 진단">📈 수익률 진단 받기</button></div>
+    <div class="in-two"><button data-in="soon" data-n="관심 지역 설정">📍 관심 지역 설정</button><button data-in="soon" data-n="매매 수익률 진단">📈 수익률 진단 받기</button></div>
     <p class="in-sample" id="bunNote"></p>
     <div id="bunList"></div>
-    <button class="in-mapfab" data-in="soon" data-n="분양 지도">🗺️ 분양 지도 보기</button>
+    <button class="in-mapfab" data-in="soon" data-n="매매 지도">🗺️ 매매 지도 보기</button>
   </section>
   <section class="in-s in-page" id="inRent" hidden>
     <div class="in-ph"><h2>단기임대</h2><button class="in-pill" data-in="rentnew">+ 내놓기</button></div>
@@ -691,7 +691,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   </section>
   <nav class="in-nav" id="inNav" hidden aria-label="시작 메뉴">
     <button data-in="go" data-to="inHub"><span>🏬</span>상가홈</button>
-    <button data-in="go" data-to="inBun"><span>🏗️</span>분양</button>
+    <button data-in="go" data-to="inBun"><span>🏗️</span>상가매매</button>
     <button data-in="go" data-to="inRent"><span>🕒</span>단기임대</button>
     <button data-in="shop"><span>📒</span>내 상가노트</button>
   </nav>
@@ -905,7 +905,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.92</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.93</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1081,8 +1081,8 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.92 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
-    <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.93 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·상가매매·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
     <button class="btn" data-act="exportCsv">엑셀 파일로 내려받기<small>상가 목록을 엑셀(.csv)로 저장해요. 보고용·정리용이에요 (샘플 제외).</small></button>
@@ -1394,7 +1394,7 @@ const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const 
 /* 챙기기 정렬 기준 날짜: 다음 상담일과 계약 알림 날짜 중 빠른 것 */
 const todoKey=s=>{const n=nextDate(s),i=leaseDue(s),k=i?leaseKey(i):'';return n&&(!k||n<k)?n:k||n};
 const gradeRank={A:0,B:1,C:2,'-':3};
-/* 상가명이 [매매 …] 또는 [분양 …]으로 시작하면 분양 화면에 모으고, 임대 목록에서는 뺍니다 */
+/* 상가명이 [매매 …] 또는 [분양 …]으로 시작하면 상가매매 화면에 모으고, 임대 목록에서는 뺍니다 */
 const isBun=s=>/^\[(매매|분양)/.test(s.name);
 const bunPrice=s=>isBun(s)?(s.name.match(/^\[([^\]]+)\]/)||[])[1]||'':'';
 function renderBun(){
@@ -1403,7 +1403,7 @@ function renderBun(){
   const rg=chip?chip.textContent:'전국',ji=!!seg&&seg.textContent==='지식산업센터';
   const all=shops.filter(isBun).sort((x,y)=>y.updated-x.updated);
   const a=all.filter(s=>(rg==='전국'||s.addr.startsWith(rg))&&(!ji||/지식산업|테크노타운|테라타워/.test(s.name+s.addr+s.memo)));
-  $('#bunNote').textContent=a.length?'내가 담아 둔 분양·매매 상가 '+a.length+'곳':all.length?'조건에 맞는 상가가 없어요.':'아직 담아 둔 분양·매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
+  $('#bunNote').textContent=a.length?'내가 담아 둔 매매 상가 '+a.length+'곳':all.length?'조건에 맞는 상가가 없어요.':'아직 담아 둔 매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
   box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name)+'</b><span>'+esc(s.addr)+'</span><small>'+esc([s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
 }
 const gClass=g=>g==='-'?'g-N':'g-'+g;
@@ -1629,7 +1629,7 @@ function renderDetail(){
     </div>
     ${detailPanels(s,map)}
   </div>
-  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>${isBun(s)?esc(bunPrice(s)):`월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}`}</b><small>${isBun(s)?'분양·매매':jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${cta}</div>`;
+  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>${isBun(s)?esc(bunPrice(s)):`월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}`}</b><small>${isBun(s)?'상가매매':jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${cta}</div>`;
   dPostRender();
 }
 let dmap=null;
