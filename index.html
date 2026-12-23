@@ -904,7 +904,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.95</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.96</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1080,7 +1080,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.95 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.96 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·상가매매·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1137,12 +1137,12 @@ next();
   <div class="fbody" style="font-size:14px;line-height:1.55">
     <div class="plan now">
       <div class="ph2"><b>무료</b><span class="price">0원</span></div>
-      <ul><li id="planFreeMax">상가 수 제한 없음</li><li>대표 사진 1장</li><li>진행 단계·상담 기록·다음 상담일</li><li>지도 보기, 계약 가능성 점수</li></ul>
+      <ul><li id="planFreeMax">상가 수 제한 없음</li><li id="planFreePh">대표 사진 1장 + 추가 사진 3장</li><li>진행 단계·상담 기록·다음 상담일</li><li>지도 보기, 계약 가능성 점수</li></ul>
       <p id="planCnt" class="unit" style="font-size:13px;margin:0;font-weight:700"></p>
     </div>
     <div class="plan pro">
       <div class="ph2"><b>프로</b><span class="price">월 9,900원 <em>예시</em></span></div>
-      <ul><li>상가 수 제한 없음</li><li>추가 사진 3장 (총 4장)</li><li>구글 시트 동기화, 폰·PC 같이 쓰기</li><li>매일 아침 상담 메일 알림</li></ul>
+      <ul><li>상가 수 제한 없음</li><li id="planProPh" hidden>추가 사진 3장 (총 4장)</li><li>구글 시트 동기화, 폰·PC 같이 쓰기</li><li>매일 아침 상담 메일 알림</li></ul>
       <p id="planStat" class="unit" style="font-size:13px;margin:0 0 8px;color:#0f6b5c;font-weight:700"></p>
       <button class="btn primary" id="planProBtn" data-act="planPro">프로 시험 결제하기</button>
       <div id="payBox" hidden>
@@ -1150,7 +1150,7 @@ next();
         <button class="btn primary" data-act="payGo">9,900원 시험 결제하기</button>
       </div>
     </div>
-    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 결제는 <b>토스페이먼츠 시험 모드</b>라서 카드 정보를 넣어도 <b>실제로 돈이 나가지 않아요</b>. 시험 결제를 하면 프로 상태가 31일 적용돼요. 프로가 아닐 때는 <span id="planFootMax"></span>추가 사진은 넣을 수 없지만, 이미 등록한 상가와 사진은 그대로 보고 고칠 수 있어요(지워지지 않아요).</p>
+    <p class="unit" style="font-size:12px;margin:10px 0 0">표시된 금액과 혜택은 <b>예시</b>이며 정식 출시 전에 확정됩니다. 결제는 <b>토스페이먼츠 시험 모드</b>라서 카드 정보를 넣어도 <b>실제로 돈이 나가지 않아요</b>. 시험 결제를 하면 프로 상태가 31일 적용돼요. <span id="planFoot">지금은 무료로도 상가 수와 사진에 제한이 없어요.</span></p>
   </div>
   <div class="ffoot"><button class="btn" data-act="planClose">닫기</button></div>
 </dialog>
@@ -2821,6 +2821,7 @@ function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.g
 function isPro(){return !!planInfo.until&&planInfo.until>=todayStr()}
 /* 무료 한도: 새로 등록(또는 백업 불러오기)할 때만 막습니다. 이미 있는 상가는 지우거나 줄이지 않아요. 샘플은 세지 않습니다. */
 const FREE_MAX=0; // 무료 등록 한도. 0이면 제한 없음, 다시 걸려면 10처럼 숫자를 넣습니다
+const PRO_PHOTO=false; // true면 추가 사진(3장)은 프로에서만 넣습니다
 const realCount=()=>shops.filter(s=>!isSample(s)).length;
 const limitHit=(add=1)=>FREE_MAX>0&&!isPro()&&realCount()+add>FREE_MAX;
 const planShow=()=>{$('#menuDlg').close();planRender();if(!$('#planDlg').open)$('#planDlg').showModal()};
@@ -2836,7 +2837,10 @@ function planRender(){
   document.querySelector('#planDlg .plan.pro').classList.toggle('now',pro);
   $('#planCnt').textContent=pro?'지금 상가 '+n+'곳 등록 (제한 없음)':'지금 상가 '+n+'곳 등록 · '+(FREE_MAX?'무료는 '+FREE_MAX+'곳까지'+(n>=FREE_MAX?' (가득 찼어요)':''):'제한 없음');
   $('#planFreeMax').textContent=FREE_MAX?'상가 '+FREE_MAX+'곳까지 관리':'상가 수 제한 없음';
-  $('#planFootMax').textContent=FREE_MAX?'상가를 '+FREE_MAX+'곳까지만 새로 등록하고 ':'';
+  $('#planFreePh').textContent=PRO_PHOTO?'대표 사진 1장':'대표 사진 1장 + 추가 사진 3장';
+  $('#planProPh').hidden=!PRO_PHOTO;
+  const lim=[FREE_MAX?'상가를 '+FREE_MAX+'곳까지만 새로 등록할 수 있':'',PRO_PHOTO?'추가 사진은 넣을 수 없':''].filter(Boolean);
+  $('#planFoot').textContent=lim.length?'프로가 아닐 때는 '+lim.join('고, ')+'어요. 이미 등록한 상가와 사진은 그대로 보고 고칠 수 있어요(지워지지 않아요).':'지금은 무료로도 상가 수와 사진에 제한이 없어요.';
   $('#planStat').textContent=pro?'프로 이용 중 · '+planInfo.until+'까지 (시험 결제)':'';
   $('#planStat').hidden=!pro;
   $('#planProBtn').textContent=pro?'31일 더 연장하기 (시험 결제)':'프로 시험 결제하기';
@@ -3025,7 +3029,7 @@ document.addEventListener('click',e=>{
     case 'sampleClear':{$('#menuDlg').close();const n=shops.filter(isSample).length;if(!n){toast('지울 샘플이 없어요');break}if(!confirm('(샘플) 상가 '+n+'건을 지울까요?\n내가 직접 등록한 상가는 그대로 둡니다.'))break;shops=shops.filter(s=>!isSample(s));ui.sel=null;save();render();toast('샘플 '+n+'건을 지웠어요');break}
     case 'photoPick':$('#f-phfile').click();break;
     case 'photoDel':formPhoto='';showFormPhoto();break;
-    case 'photoPick2':if(!isPro()){limitMsg('추가 사진은 프로에서 쓸 수 있어요');break}$('#f-phfile2').click();break;
+    case 'photoPick2':if(PRO_PHOTO&&!isPro()){limitMsg('추가 사진은 프로에서 쓸 수 있어요');break}$('#f-phfile2').click();break;
     case 'photoDel2':formPhotos.splice(+v,1);showFormPhotos();break;
     case 'pv':if(cur)pvOpen(cur,+v);break;
     case 'pvPrev':pv.i=(pv.i+pv.list.length-1)%pv.list.length;pvShow();break;
