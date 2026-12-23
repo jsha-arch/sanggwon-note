@@ -406,6 +406,9 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-chips button.on{border-color:#0f6b5c;color:#0f6b5c;font-weight:800;background:#eef7f4}
 #intro .in-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 #intro .in-two button{min-height:46px;border:1px solid #ddd;border-radius:10px;background:#fff;font-size:14px;font-weight:700;cursor:pointer;color:#333}
+#intro button.in-prj{width:100%;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;background:#2a5d8f}
+#intro .in-prj img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#intro .in-prj .in-pt{position:relative}
 #intro .in-sample{margin:4px 0 10px;font-size:12px;color:#888;line-height:1.5}
 #intro .in-prj{position:relative;height:190px;border-radius:14px;margin:0 0 12px;color:#fff;overflow:hidden;display:flex;align-items:flex-end}
 #intro .in-prj::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.65))}
@@ -649,10 +652,8 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <div class="in-seg"><button class="on" data-in="seg">상가 분양</button><button data-in="seg">지식산업센터</button></div>
     <div class="in-chips"><button class="on" data-in="chip">전국</button><button data-in="chip">서울</button><button data-in="chip">경기</button><button data-in="chip">인천</button><button data-in="chip">부산</button><button data-in="chip">대전</button></div>
     <div class="in-two"><button data-in="soon" data-n="관심 지역 설정">📍 관심 지역 설정</button><button data-in="soon" data-n="분양 수익률 진단">📈 수익률 진단 받기</button></div>
-    <p class="in-sample">아래는 화면 구성을 보여 드리는 <b>예시</b>예요. 실제 분양 정보가 아닙니다.</p>
-    <div class="in-prj" style="background:linear-gradient(135deg,#2a5d8f,#6aa7d8)"><span class="in-hot">인기</span><button class="in-bell2" data-in="bell" aria-label="알림">🔔</button><div class="in-pt"><b>(예시) 마곡역 센트럴 근린상가</b><span>서울 강서구 마곡동 · 1층 상가 12호실</span><small>👤 1,248회 방문 | 🔔 312명 알림받는 중</small></div></div>
-    <div class="in-prj" style="background:linear-gradient(135deg,#7a4b2a,#d9a05b)"><button class="in-bell2" data-in="bell" aria-label="알림">🔔</button><div class="in-pt"><b>(예시) 판교 테라스 스트리트몰</b><span>경기 성남시 분당구 · 1~2층 상가 24호실</span><small>👤 3,902회 방문 | 🔔 860명 알림받는 중</small></div></div>
-    <div class="in-prj" style="background:linear-gradient(135deg,#355c4a,#8cc4a5)"><span class="in-hot">인기</span><button class="in-bell2" data-in="bell" aria-label="알림">🔔</button><div class="in-pt"><b>(예시) 송도 브릿지 상가</b><span>인천 연수구 송도동 · 지하 1층~2층</span><small>👤 2,115회 방문 | 🔔 541명 알림받는 중</small></div></div>
+    <p class="in-sample" id="bunNote"></p>
+    <div id="bunList"></div>
     <button class="in-mapfab" data-in="soon" data-n="분양 지도">🗺️ 분양 지도 보기</button>
   </section>
   <section class="in-s in-page" id="inRent" hidden>
@@ -705,6 +706,7 @@ function show(id){['inWelcome','inNotif','inHub','inBun','inRent','inRentNew'].f
   var nav=document.getElementById('inNav');nav.hidden=!/^in(Hub|Bun|Rent|RentNew)$/.test(id);
   [].forEach.call(nav.querySelectorAll('[data-to]'),function(b){b.classList.toggle('on',b.getAttribute('data-to')===(id==='inRentNew'?'inRent':id))});
   if(id==='inRent')loadRents();
+  if(id==='inBun'&&window.renderBun)renderBun();
   var s=document.getElementById(id);if(s)s.scrollTop=0;I.hidden=false;I.classList.remove('out')}
 var rmap=null;
 var RENT_URL='https://script.google.com/macros/s/AKfycbxs3A7aJotHGBdfKkGTPchHg00JoETjZW9dnMw5uEXMtTdrmisSv5859Nb7_AnjQCJ9/exec';
@@ -890,7 +892,8 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   else if(a==='rfind'){var q=document.getElementById('rsQ').value.trim(),d=document.getElementById('rsD').value;rentFilter=(q||d)?{q:q,date:d}:null;if(!rentsOk){loadRents()}else{renderRents();drawMap()}document.getElementById('rsList').scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='rall'){document.getElementById('rsQ').value='';document.getElementById('rsD').value='';rentFilter=null;renderRents();drawMap()}
   else if(a==='rview'){rentView(b.getAttribute('data-v'))}
-  else if(a==='seg'||a==='chip'){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)})}
+  else if(a==='seg'||a==='chip'){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)});if(window.renderBun)renderBun()}
+  else if(a==='bun'){close();openDetail(b.getAttribute('data-id'))}
   else if(a==='bell'){var on=b.classList.toggle('off');b.textContent=on?'🔕':'🔔';if(window.toast)toast(on?'알림을 껐어요 (예시)':'알림 신청했어요 (예시)')}
   else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='shop'){close()}
@@ -902,7 +905,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.91</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.92</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1078,7 +1081,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.91 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.92 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·분양·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1391,6 +1394,18 @@ const todoShops=()=>{const lim=addDays(today(),7);return shops.filter(s=>{const 
 /* 챙기기 정렬 기준 날짜: 다음 상담일과 계약 알림 날짜 중 빠른 것 */
 const todoKey=s=>{const n=nextDate(s),i=leaseDue(s),k=i?leaseKey(i):'';return n&&(!k||n<k)?n:k||n};
 const gradeRank={A:0,B:1,C:2,'-':3};
+/* 상가명이 [매매 …] 또는 [분양 …]으로 시작하면 분양 화면에 모으고, 임대 목록에서는 뺍니다 */
+const isBun=s=>/^\[(매매|분양)/.test(s.name);
+const bunPrice=s=>isBun(s)?(s.name.match(/^\[([^\]]+)\]/)||[])[1]||'':'';
+function renderBun(){
+  const box=$('#bunList');if(!box)return;
+  const chip=document.querySelector('#inBun .in-chips button.on'),seg=document.querySelector('#inBun .in-seg button.on');
+  const rg=chip?chip.textContent:'전국',ji=!!seg&&seg.textContent==='지식산업센터';
+  const all=shops.filter(isBun).sort((x,y)=>y.updated-x.updated);
+  const a=all.filter(s=>(rg==='전국'||s.addr.startsWith(rg))&&(!ji||/지식산업|테크노타운|테라타워/.test(s.name+s.addr+s.memo)));
+  $('#bunNote').textContent=a.length?'내가 담아 둔 분양·매매 상가 '+a.length+'곳':all.length?'조건에 맞는 상가가 없어요.':'아직 담아 둔 분양·매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
+  box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name)+'</b><span>'+esc(s.addr)+'</span><small>'+esc([s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
+}
 const gClass=g=>g==='-'?'g-N':'g-'+g;
 const sIdx=s=>STAGES.indexOf(s);
 
@@ -1401,7 +1416,7 @@ function matches(s,q){
 }
 function visible(){
   const lim=addDays(today(),7);
-  let a=shops.filter(s=>matches(s,ui.q)&&passFlt(s)&&(!ui.starOnly||s.star)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
+  let a=shops.filter(s=>!isBun(s)&&matches(s,ui.q)&&passFlt(s)&&(!ui.starOnly||s.star)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
   const byRecent=(x,y)=>y.updated-x.updated;
   if(ui.todo){a.sort((x,y)=>todoKey(x).localeCompare(todoKey(y))||byRecent(x,y));return a}
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
@@ -1422,7 +1437,7 @@ function renderTodo(){
   el.innerHTML=`<button class="todo${ui.todo?' on':''}" data-act="todo"><b>상담 챙기기 ${t.length}건</b><span>${parts}</span><span style="flex:none">${ui.todo?'전체 보기':'모아 보기'}</span></button>`;
 }
 function renderChips(){
-  const base=shops.filter(s=>matches(s,ui.q)&&passFlt(s));
+  const base=shops.filter(s=>!isBun(s)&&matches(s,ui.q)&&passFlt(s));
   const mk=(label,n)=>`<button class="chip${ui.stage===label?' on':''}" data-act="stage" data-v="${esc(label)}">${esc(label)}<b>${n}</b></button>`;
   const fc=fltCount();
   /* 조건 필터 칩은 '조건협의'와 '계약진행' 사이에 둡니다 */
@@ -1501,7 +1516,7 @@ function stepper(s){
 function simList(s){
   const toks=a=>String(a||'').split(/\s+/).filter(x=>/[구군시동읍면리로길]$/.test(x));
   const mine=toks(s.addr);
-  return shops.filter(x=>x.id!==s.id).map(x=>{
+  return shops.filter(x=>x.id!==s.id&&!isBun(x)).map(x=>{
     const tk=toks(x.addr);let sc=0;
     mine.forEach(w=>{if(tk.includes(w))sc+=w.length>2&&/동$/.test(w)?4:2});
     if(isNum(s.rent)&&isNum(x.rent)&&Math.max(s.rent,x.rent)>0)sc+=3*(1-Math.min(1,Math.abs(s.rent-x.rent)/Math.max(s.rent,x.rent)));
@@ -1568,7 +1583,7 @@ function renderDetail(){
     ${gal}
     <div class="dtop">
       <div class="dkind">상가 <span class="stage s-${sIdx(s.stage)}">${esc(s.stage)}</span> <span class="dgrade ${gClass(s.grade)}">후보 ${s.grade==='-'?'미정':esc(s.grade)}</span></div>
-      <div class="dprice">월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}<small>만원</small></div>
+      <div class="dprice">${isBun(s)?esc(bunPrice(s)):`월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}<small>만원</small>`}</div>
       <h2 class="dname">${esc(s.name)}</h2>
       ${memo?`<p class="ddesc">${esc(memo.split('\n')[0].slice(0,90))}</p>`:`<div class="addr">${esc(s.addr)}</div>`}
       <div class="dfacts">
@@ -1614,7 +1629,7 @@ function renderDetail(){
     </div>
     ${detailPanels(s,map)}
   </div>
-  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}</b><small>${jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${cta}</div>`;
+  <div class="dcta"><button class="heart" data-act="star" aria-pressed="${!!s.star}" aria-label="별표">${s.star?'♥':'♡'}</button><div class="cprice"><b>${isBun(s)?esc(bunPrice(s)):`월세 ${numTxt(s.deposit)} / ${numTxt(s.rent)}`}</b><small>${isBun(s)?'분양·매매':jj===null?'환산보증금 -':'환산보증금 '+won(jj)}</small></div>${cta}</div>`;
   dPostRender();
 }
 let dmap=null;
@@ -1776,7 +1791,7 @@ function updateTabs(){
   if(b){b.hidden=!n;b.textContent=n}
   document.querySelectorAll('#tabbar [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===(mapOpen?'map':ui.starOnly?'fav':'home')));
 }
-function render(){renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs();subRender();if(typeof pushDue==='function')pushDue()}
+function render(){renderBun();renderTodo();renderChips();renderList();renderDetail();updateChip();updateTabs();subRender();if(typeof pushDue==='function')pushDue()}
 
 /* ── 상세 열기/닫기 (모바일은 뒤로가기 버튼 지원) ── */
 function openDetail(id){
