@@ -401,6 +401,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixe
 #intro .in-seg{display:flex;border-bottom:1px solid #e4e4e4;margin:0 -24px 12px}
 #intro .in-seg button{flex:1;border:0;background:none;padding:12px 0;font-size:16px;font-weight:700;color:#999;border-bottom:3px solid transparent;cursor:pointer}
 #intro .in-seg button.on{color:#e8730c;border-bottom-color:#e8730c}
+#intro .in-seg[hidden]{display:none}
 #intro .in-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 #intro .in-chips button{flex:none;border:1px solid #ddd;background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;color:#444;cursor:pointer}
 #intro .in-chips button.on{border-color:#0f6b5c;color:#0f6b5c;font-weight:800;background:#eef7f4}
@@ -649,7 +650,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
   </section>
   <section class="in-s in-page" id="inBun" hidden>
     <div class="in-ph"><h2>상가매매</h2><span class="in-ico">🔍</span></div>
-    <div class="in-seg"><button class="on" data-in="seg">상가 매매</button><button data-in="seg">지식산업센터</button><button data-in="seg">학원</button></div>
+    <div class="in-seg"><button class="on" data-in="seg">상가 매매</button></div>
     <div class="in-chips"><button class="on" data-in="chip">전국</button><button data-in="chip">서울</button><button data-in="chip">경기</button><button data-in="chip">인천</button><button data-in="chip">부산</button><button data-in="chip">대전</button></div>
     <div class="in-two"><button data-in="soon" data-n="관심 지역 설정">📍 관심 지역 설정</button><button data-in="soon" data-n="매매 수익률 진단">📈 수익률 진단 받기</button></div>
     <p class="in-sample" id="bunNote"></p>
@@ -885,7 +886,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   if(a==='welcome'){o.w=1;sv(o);next()}
   else if(a==='notifOk'){o.n=1;sv(o);next();if(window.notifToggle)window.notifToggle()}
   else if(a==='notifNo'){o.n=1;sv(o);next()}
-  else if(a==='go'){show(b.getAttribute('data-to'));if(b.getAttribute('data-to')==='inRent'&&rmap)setTimeout(function(){rmap.invalidateSize()},60)}
+  else if(a==='go'){if(b.getAttribute('data-to')==='inBun')document.getElementById('inBun').dataset.cat='';show(b.getAttribute('data-to'));if(b.getAttribute('data-to')==='inRent'&&rmap)setTimeout(function(){rmap.invalidateSize()},60)}
   else if(a==='qr'){if(window.openQr)openQr()}
   else if(a==='rentnew'){show('inRentNew')}
   else if(a==='rfind'){var q=document.getElementById('rsQ').value.trim(),d=document.getElementById('rsD').value;rentFilter=(q||d)?{q:q,date:d}:null;if(!rentsOk){loadRents()}else{renderRents();drawMap()}document.getElementById('rsList').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -893,7 +894,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   else if(a==='rview'){rentView(b.getAttribute('data-v'))}
   else if(a==='seg'||a==='chip'){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)});if(window.renderBun)renderBun()}
   else if(a==='bun'){close();openDetail(b.getAttribute('data-id'))}
-  else if(a==='cat'){var cn=b.getAttribute('data-n');[].forEach.call(document.querySelectorAll('#inBun .in-seg button'),function(x){x.classList.toggle('on',x.textContent===cn)});show('inBun')}
+  else if(a==='cat'){document.getElementById('inBun').dataset.cat=b.getAttribute('data-n');show('inBun')}
   else if(a==='bell'){var on=b.classList.toggle('off');b.textContent=on?'🔕':'🔔';if(window.toast)toast(on?'알림을 껐어요 (예시)':'알림 신청했어요 (예시)')}
   else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='shop'){close()}
@@ -905,7 +906,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.99</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v1.00</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1081,7 +1082,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.99 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v1.00 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·상가매매·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1403,8 +1404,9 @@ const inList=s=>!isBun(s)&&!catOf(s);
 const bunPrice=s=>isBun(s)?(s.name.match(/^\[([^\]]+)\]/)||[])[1]||'':'';
 function renderBun(){
   const box=$('#bunList');if(!box)return;
-  const chip=document.querySelector('#inBun .in-chips button.on'),seg=document.querySelector('#inBun .in-seg button.on');
-  const rg=chip?chip.textContent:'전국',cat=seg&&seg.textContent!=='상가 매매'?seg.textContent:'';
+  const chip=document.querySelector('#inBun .in-chips button.on');
+  const rg=chip?chip.textContent:'전국',cat=$('#inBun').dataset.cat||'';
+  $('#inBun .in-seg').hidden=!!cat;
   $('#inBun h2').textContent=cat||'상가매매';
   const all=shops.filter(cat?s=>catOf(s)===cat:isBun).sort((x,y)=>y.updated-x.updated);
   const a=all.filter(s=>rg==='전국'||s.addr.startsWith(rg));
