@@ -644,7 +644,7 @@ dialog.pview .pvbar .btn[hidden]{display:none}
     <h2 class="in-h">건물은 용도별로,<br>상가는 <b>상가노트</b>로 하는거야</h2>
     <button class="in-shop" data-in="shop"><span class="in-ic">🏪</span><span class="in-tx"><b>상가</b><small>상가는 상가전문 플랫폼 상가노트로 하는거야</small></span><span class="in-go">›</span></button>
     <p class="in-more">건물 용도</p>
-    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="학원"><span class="in-ic">🎓</span><b>학원</b></button><button class="in-tile" data-in="soon" data-n="병원·약국"><span class="in-ic">💊</span><b>병원·약국</b></button><button class="in-tile" data-in="soon" data-n="편의점·마트"><span class="in-ic">🛒</span><b>편의점·마트</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="soon" data-n="지식산업센터"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
+    <div class="in-grid"><button class="in-tile" data-in="soon" data-n="사무실"><span class="in-ic">🏢</span><b>사무실</b></button><button class="in-tile" data-in="soon" data-n="학원"><span class="in-ic">🎓</span><b>학원</b></button><button class="in-tile" data-in="soon" data-n="병원·약국"><span class="in-ic">💊</span><b>병원·약국</b></button><button class="in-tile" data-in="soon" data-n="편의점·마트"><span class="in-ic">🛒</span><b>편의점·마트</b></button><button class="in-tile" data-in="soon" data-n="숙박시설"><span class="in-ic">🏨</span><b>숙박시설<small>모텔/호텔</small></b></button><button class="in-tile" data-in="soon" data-n="위락시설"><span class="in-ic">🍸</span><b>위락시설<small>주점/바</small></b></button><button class="in-tile" data-in="ji"><span class="in-ic">🏭</span><b>지식산업센터</b></button><button class="in-tile" data-in="soon" data-n="꼬마빌딩"><span class="in-ic">🏙️</span><b>꼬마빌딩</b></button><button class="in-tile" data-in="soon" data-n="창고·공장"><span class="in-ic">📦</span><b>창고·공장</b></button><button class="in-tile" data-in="soon" data-n="토지·개발"><span class="in-ic">🌳</span><b>토지·개발</b></button></div>
     <button class="in-give" data-in="rentnew"><span class="in-badge">상가 내놓기</span><span class="in-gt">상가·사무실·점포 내놓기</span><span class="in-gs">건물주 · 임차인 누구나</span><span class="in-go2">›</span></button>
   </section>
   <section class="in-s in-page" id="inBun" hidden>
@@ -893,6 +893,7 @@ I.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
   else if(a==='rview'){rentView(b.getAttribute('data-v'))}
   else if(a==='seg'||a==='chip'){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b)});if(window.renderBun)renderBun()}
   else if(a==='bun'){close();openDetail(b.getAttribute('data-id'))}
+  else if(a==='ji'){[].forEach.call(document.querySelectorAll('#inBun .in-seg button'),function(x){x.classList.toggle('on',x.textContent==='지식산업센터')});show('inBun')}
   else if(a==='bell'){var on=b.classList.toggle('off');b.textContent=on?'🔕':'🔔';if(window.toast)toast(on?'알림을 껐어요 (예시)':'알림 신청했어요 (예시)')}
   else if(a==='soon'){if(window.toast)toast(b.getAttribute('data-n')+' 서비스는 곧 만나요!')}
   else if(a==='shop'){close()}
@@ -904,7 +905,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.96</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.97</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1080,7 +1081,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.96 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.97 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·상가매매·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1395,15 +1396,17 @@ const todoKey=s=>{const n=nextDate(s),i=leaseDue(s),k=i?leaseKey(i):'';return n&
 const gradeRank={A:0,B:1,C:2,'-':3};
 /* 상가명이 [매매 …] 또는 [분양 …]으로 시작하면 상가매매 화면에 모으고, 임대 목록에서는 뺍니다 */
 const isBun=s=>/^\[(매매|분양)/.test(s.name);
+/* 지식산업센터 칸: 이름·주소·메모에 아래 말이 있으면 매매·월세 모두 모읍니다 */
+const isJi=s=>/지식산업|테크노타운|테라타워|디지털밸리|하이시티|이노플렉스|비즈메트로|루벤스밸리/.test(s.name+s.addr+s.memo);
 const bunPrice=s=>isBun(s)?(s.name.match(/^\[([^\]]+)\]/)||[])[1]||'':'';
 function renderBun(){
   const box=$('#bunList');if(!box)return;
   const chip=document.querySelector('#inBun .in-chips button.on'),seg=document.querySelector('#inBun .in-seg button.on');
   const rg=chip?chip.textContent:'전국',ji=!!seg&&seg.textContent==='지식산업센터';
-  const all=shops.filter(isBun).sort((x,y)=>y.updated-x.updated);
-  const a=all.filter(s=>(rg==='전국'||s.addr.startsWith(rg))&&(!ji||/지식산업|테크노타운|테라타워/.test(s.name+s.addr+s.memo)));
-  $('#bunNote').textContent=a.length?'내가 담아 둔 매매 상가 '+a.length+'곳':all.length?'조건에 맞는 상가가 없어요.':'아직 담아 둔 매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
-  box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name)+'</b><span>'+esc(s.addr)+'</span><small>'+esc([s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
+  const all=shops.filter(ji?isJi:isBun).sort((x,y)=>y.updated-x.updated);
+  const a=all.filter(s=>rg==='전국'||s.addr.startsWith(rg));
+  $('#bunNote').textContent=a.length?(ji?'지식산업센터 상가 '+a.length+'곳 (매매·월세)':'내가 담아 둔 매매 상가 '+a.length+'곳'):all.length?'조건에 맞는 상가가 없어요.':ji?'아직 담아 둔 지식산업센터 상가가 없어요.':'아직 담아 둔 매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
+  box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name)+'</b><span>'+esc(s.addr)+'</span><small>'+esc([ji&&!isBun(s)&&isNum(s.rent)?'월세 '+(isNum(s.deposit)?s.deposit+'/':'')+s.rent:'',s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
 }
 const gClass=g=>g==='-'?'g-N':'g-'+g;
 const sIdx=s=>STAGES.indexOf(s);
