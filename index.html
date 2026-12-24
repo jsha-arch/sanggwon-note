@@ -905,7 +905,7 @@ next();
   <main class="list-col">
     <header class="top">
       <div class="brand">
-        <h1>상가노트</h1><span class="ver">v0.97</span><span class="sp"></span>
+        <h1>상가노트</h1><span class="ver">v0.98</span><span class="sp"></span>
         <button class="syncchip" id="syncChip" data-act="syncNow" title="누르면 동기화 · 길게 누르면 연결 설정">시트 연결 안 됨</button>
         <button class="btn icon" data-act="menu" aria-label="더보기">⋯</button>
         <button class="btn primary desk-add" data-act="new">＋ 상가 등록</button>
@@ -1081,7 +1081,7 @@ next();
     <div class="mgrp" id="mg-app" hidden>
     <button class="btn" data-act="qrOpen">폰에서 열기 (QR코드)<small>PC 화면의 QR코드를 폰 카메라로 찍으면 상가노트가 바로 열려요.</small></button>
     <button class="btn" id="installBtn" data-act="installOpen">앱으로 설치 (주소창 없이 열기)<small>홈 화면에 앱 아이콘을 만들어 직방처럼 전체 화면으로 엽니다.</small></button>
-    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.97 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
+    <button class="btn" data-act="refreshApp">최신 버전으로 새로고침<small>지금 버전 v0.98 · 폰과 PC 화면이 다르면 눌러 보세요.</small></button>
     <button class="btn m-dup" data-act="introOpen">시작 홈 다시 보기<small>상가홈·상가매매·단기임대 시작 화면을 다시 열어요.</small></button>
     </div>
     <div class="mgrp" id="mg-data" hidden>
@@ -1396,8 +1396,9 @@ const todoKey=s=>{const n=nextDate(s),i=leaseDue(s),k=i?leaseKey(i):'';return n&
 const gradeRank={A:0,B:1,C:2,'-':3};
 /* 상가명이 [매매 …] 또는 [분양 …]으로 시작하면 상가매매 화면에 모으고, 임대 목록에서는 뺍니다 */
 const isBun=s=>/^\[(매매|분양)/.test(s.name);
-/* 지식산업센터 칸: 이름·주소·메모에 아래 말이 있으면 매매·월세 모두 모읍니다 */
-const isJi=s=>/지식산업|테크노타운|테라타워|디지털밸리|하이시티|이노플렉스|비즈메트로|루벤스밸리/.test(s.name+s.addr+s.memo);
+/* 지식산업센터 칸: 상가명이 [지식산업센터]로 시작하는 것만 넣고, 임대 목록에서는 뺍니다 */
+const isJi=s=>/^\[지식산업센터\]/.test(s.name);
+const inList=s=>!isBun(s)&&!isJi(s);
 const bunPrice=s=>isBun(s)?(s.name.match(/^\[([^\]]+)\]/)||[])[1]||'':'';
 function renderBun(){
   const box=$('#bunList');if(!box)return;
@@ -1405,8 +1406,8 @@ function renderBun(){
   const rg=chip?chip.textContent:'전국',ji=!!seg&&seg.textContent==='지식산업센터';
   const all=shops.filter(ji?isJi:isBun).sort((x,y)=>y.updated-x.updated);
   const a=all.filter(s=>rg==='전국'||s.addr.startsWith(rg));
-  $('#bunNote').textContent=a.length?(ji?'지식산업센터 상가 '+a.length+'곳 (매매·월세)':'내가 담아 둔 매매 상가 '+a.length+'곳'):all.length?'조건에 맞는 상가가 없어요.':ji?'아직 담아 둔 지식산업센터 상가가 없어요.':'아직 담아 둔 매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
-  box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name)+'</b><span>'+esc(s.addr)+'</span><small>'+esc([ji&&!isBun(s)&&isNum(s.rent)?'월세 '+(isNum(s.deposit)?s.deposit+'/':'')+s.rent:'',s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
+  $('#bunNote').textContent=a.length?(ji?'지식산업센터 상가 '+a.length+'곳':'내가 담아 둔 매매 상가 '+a.length+'곳'):all.length?'조건에 맞는 상가가 없어요.':ji?'아직 담아 둔 지식산업센터 상가가 없어요. 상가 이름을 [지식산업센터]로 시작해 저장하면 여기에 모여요.':'아직 담아 둔 매매 상가가 없어요. 상가 이름을 [매매 …] 또는 [분양 …]으로 시작해 저장하면 여기에 모여요.';
+  box.innerHTML=a.map(s=>'<button type="button" class="in-prj" data-in="bun" data-id="'+esc(s.id)+'">'+(s.photo?'<img alt="" src="'+s.photo+'">':'')+'<div class="in-pt"><b>'+esc(s.name.replace(/^\[지식산업센터\]\s*/,''))+'</b><span>'+esc(s.addr)+'</span><small>'+esc([ji&&!isBun(s)&&isNum(s.rent)?'월세 '+(isNum(s.deposit)?s.deposit+'/':'')+s.rent:'',s.floor,isNum(s.pyeong)?'전용 '+s.pyeong+'평':''].filter(Boolean).join(' · '))+'</small></div></button>').join('');
 }
 const gClass=g=>g==='-'?'g-N':'g-'+g;
 const sIdx=s=>STAGES.indexOf(s);
@@ -1418,7 +1419,7 @@ function matches(s,q){
 }
 function visible(){
   const lim=addDays(today(),7);
-  let a=shops.filter(s=>!isBun(s)&&matches(s,ui.q)&&passFlt(s)&&(!ui.starOnly||s.star)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
+  let a=shops.filter(s=>inList(s)&&matches(s,ui.q)&&passFlt(s)&&(!ui.starOnly||s.star)&&(ui.stage==='전체'||s.stage===ui.stage)&&(!ui.todo||(nextDate(s)&&nextDate(s)<=lim)||(ui.todo&&leaseDue(s))));
   const byRecent=(x,y)=>y.updated-x.updated;
   if(ui.todo){a.sort((x,y)=>todoKey(x).localeCompare(todoKey(y))||byRecent(x,y));return a}
   if(ui.sort==='grade') a.sort((x,y)=>gradeRank[x.grade]-gradeRank[y.grade]||byRecent(x,y));
@@ -1439,7 +1440,7 @@ function renderTodo(){
   el.innerHTML=`<button class="todo${ui.todo?' on':''}" data-act="todo"><b>상담 챙기기 ${t.length}건</b><span>${parts}</span><span style="flex:none">${ui.todo?'전체 보기':'모아 보기'}</span></button>`;
 }
 function renderChips(){
-  const base=shops.filter(s=>!isBun(s)&&matches(s,ui.q)&&passFlt(s));
+  const base=shops.filter(s=>inList(s)&&matches(s,ui.q)&&passFlt(s));
   const mk=(label,n)=>`<button class="chip${ui.stage===label?' on':''}" data-act="stage" data-v="${esc(label)}">${esc(label)}<b>${n}</b></button>`;
   const fc=fltCount();
   /* 조건 필터 칩은 '조건협의'와 '계약진행' 사이에 둡니다 */
@@ -1518,7 +1519,7 @@ function stepper(s){
 function simList(s){
   const toks=a=>String(a||'').split(/\s+/).filter(x=>/[구군시동읍면리로길]$/.test(x));
   const mine=toks(s.addr);
-  return shops.filter(x=>x.id!==s.id&&!isBun(x)).map(x=>{
+  return shops.filter(x=>x.id!==s.id&&inList(x)).map(x=>{
     const tk=toks(x.addr);let sc=0;
     mine.forEach(w=>{if(tk.includes(w))sc+=w.length>2&&/동$/.test(w)?4:2});
     if(isNum(s.rent)&&isNum(x.rent)&&Math.max(s.rent,x.rent)>0)sc+=3*(1-Math.min(1,Math.abs(s.rent-x.rent)/Math.max(s.rent,x.rent)));
